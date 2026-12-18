@@ -110,7 +110,7 @@ Main (Control, full rect, script main.gd)
 │           ├── %MapSubtitle (Label)
 │           ├── %MapProgressLabel (Label)
 │           └── MapScroll (ScrollContainer, size_flags_v 3, horisontell scroll av)
-│               └── %StationList (VBoxContainer, size_flags_h 3) – stationskort 820×220 i sicksack, skapas i kod
+│               └── %StationList (VBoxContainer) – reskartan: MapPath (scripts/map_path.gd ritar stigen) med runda stationsstopp, Arusha och LUAJ!-bubbla, skapas i kod
 ├── %StartPanel (Control, full rect – ligger överst vid start)
 │   ├── StartBg (TextureRect, start_bg.png, Keep Aspect Covered) – rubrik, banner och tips är inritade i bilden
 │   ├── %LoadingBar (ProgressBar, placeras i kod över bildens spår, START_TRACK_RECT) + 🚂-markör

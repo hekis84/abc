@@ -546,21 +546,232 @@ func _on_play_pressed() -> void:
 # Kartvy
 # ======================================================================
 
+const MAP_STEP: float = 470.0
+const MAP_TOP: float = 290.0
+const STOP_RADIUS: float = 105.0
+const MapPath = preload("res://scripts/map_path.gd")
+
+
 func _refresh_map() -> void:
 	map_title.text = LevelManager.game_title
 	map_subtitle.text = LevelManager.game_subtitle
 	map_progress_label.text = "🔤 %d / %d shkronja     ⭐ %d" % [
 		LevelManager.get_learned_count(), LevelManager.total_letters, LevelManager.collected_stars]
 	_clear_children(station_list)
+	var count: int = LevelManager.stations.size()
+	var current: int = _current_station_index()
+	var width: float = maxf(station_list.size.x, 1000.0)
+	var path: Control = MapPath.new()
+	path.custom_minimum_size = Vector2(width, MAP_TOP + MAP_STEP * float(count - 1) + 330.0)
+	path.mouse_filter = Control.MOUSE_FILTER_PASS
+	var points: PackedVector2Array = PackedVector2Array()
+	for i in count:
+		points.append(_stop_position(i, width))
+	path.set("points", points)
+	path.set("reached_index", current)
+	station_list.add_child(path)
+	for i in count:
+		_add_station_stop(path, i, points[i], i == current)
+	_add_arusha_marker(path, points[current])
+	_scroll_map_to.call_deferred(points[current].y)
+
+
+## Stationen som är på tur: första upplåsta utan stjärnor, annars den sista.
+func _current_station_index() -> int:
 	for i in LevelManager.stations.size():
-		if i > 0:
-			station_list.add_child(_make_path_dots(i))
-		var btn: Button = _make_station_button(i)
-		station_list.add_child(btn)
-		btn.modulate.a = 0.0
-		var tw: Tween = btn.create_tween()
-		tw.tween_interval(0.05 * i)
-		tw.tween_property(btn, "modulate:a", 1.0, 0.25)
+		if LevelManager.is_station_unlocked(i) and LevelManager.get_station_stars(i) == 0:
+			return i
+	return LevelManager.stations.size() - 1
+
+
+func _stop_position(index: int, width: float) -> Vector2:
+	var x: float = width * 0.5 + width * 0.27 * sin(float(index) * 1.35 + 0.6)
+	return Vector2(x, MAP_TOP + MAP_STEP * float(index))
+
+
+func _scroll_map_to(y: float) -> void:
+	var sc: ScrollContainer = _map_scroll()
+	await get_tree().process_frame
+	var target: int = int(maxf(0.0, y - sc.size.y * 0.42))
+	var tw: Tween = sc.create_tween()
+	tw.tween_property(sc, "scroll_vertical", target, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _add_station_stop(parent: Control, index: int, center: Vector2, is_current: bool) -> void:
+	var station: Dictionary = LevelManager.get_station(index)
+	var unlocked: bool = LevelManager.is_station_unlocked(index)
+	var stars: int = LevelManager.get_station_stars(index)
+	var base: Color = station["color"]
+	var bg: Color = base if unlocked else base.lerp(Color("c3cad3"), 0.7)
+	var font: Font = _get_title_font()
+
+	if is_current:
+		var glow: Panel = Panel.new()
+		var gsize: float = STOP_RADIUS * 2.0 + 70.0
+		glow.size = Vector2(gsize, gsize)
+		glow.position = center - glow.size * 0.5
+		glow.pivot_offset = glow.size * 0.5
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glow.add_theme_stylebox_override("panel", _flat(Color(1, 0.95, 0.55, 0.65), int(gsize * 0.5), 0, Color.TRANSPARENT, 0.0))
+		parent.add_child(glow)
+		var gt: Tween = glow.create_tween().set_loops()
+		gt.tween_property(glow, "scale", Vector2(1.18, 1.18), 0.8).set_trans(Tween.TRANS_SINE)
+		gt.parallel().tween_property(glow, "modulate:a", 0.35, 0.8).set_trans(Tween.TRANS_SINE)
+		gt.tween_property(glow, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_SINE)
+		gt.parallel().tween_property(glow, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+
+	# själva stoppet: rund knapp med ikon
+	var btn: Button = Button.new()
+	btn.size = Vector2(STOP_RADIUS, STOP_RADIUS) * 2.0
+	btn.position = center - btn.size * 0.5
+	btn.pivot_offset = btn.size * 0.5
+	btn.focus_mode = Control.FOCUS_NONE
+	var circle: StyleBoxFlat = _flat(bg, int(STOP_RADIUS), 14, bg.darkened(0.3), 0.0)
+	circle.border_width_left = 10
+	circle.border_width_right = 10
+	circle.border_width_top = 10
+	circle.border_color = Color.WHITE if unlocked else Color("eef1f5")
+	circle.shadow_color = Color(0.05, 0.2, 0.1, 0.3)
+	circle.shadow_size = 14
+	circle.shadow_offset = Vector2(0, 8)
+	var pressed_box: StyleBoxFlat = circle.duplicate() as StyleBoxFlat
+	pressed_box.bg_color = bg.darkened(0.12)
+	pressed_box.shadow_offset = Vector2(0, 2)
+	for state in ["normal", "hover", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(state, circle)
+	btn.add_theme_stylebox_override("pressed", pressed_box)
+	btn.add_theme_stylebox_override("hover_pressed", pressed_box)
+	var icon: Label = Label.new()
+	icon.text = str(station["emoji"])
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon.add_theme_font_size_override("font_size", 112)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not unlocked:
+		icon.modulate = Color(1, 1, 1, 0.45)
+	btn.add_child(icon)
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.disabled = not unlocked
+	if unlocked:
+		btn.button_down.connect(_on_station_button_down)
+		btn.pressed.connect(_on_station_card_pressed.bind(index))
+	parent.add_child(btn)
+	if is_current:
+		var pulse: Tween = btn.create_tween().set_loops()
+		pulse.tween_property(btn, "scale", Vector2(1.07, 1.07), 0.7).set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(btn, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
+
+	# stationsnummer uppe till vänster
+	var number: Label = _badge_label(str(index + 1), 40, Color.WHITE, bg.darkened(0.35) if unlocked else Color("9aa3ad"), 34)
+	number.position = center + Vector2(-STOP_RADIUS - 6.0, -STOP_RADIUS - 6.0)
+	parent.add_child(number)
+
+	# hänglås eller stjärnor
+	if not unlocked:
+		var lock: Label = _badge_label("🔒", 44, Color.WHITE, Color.WHITE, 42)
+		lock.position = center + Vector2(STOP_RADIUS - 70.0, STOP_RADIUS - 70.0)
+		parent.add_child(lock)
+	elif stars > 0:
+		var star_pill: Label = Label.new()
+		star_pill.text = "⭐".repeat(stars) + "⚪".repeat(3 - stars)
+		star_pill.add_theme_font_size_override("font_size", 40)
+		star_pill.add_theme_stylebox_override("normal", _flat(Color.WHITE, 30, 6, Color("e0a100"), 8.0))
+		star_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(star_pill)
+		var ps: Vector2 = star_pill.get_combined_minimum_size()
+		star_pill.position = Vector2(center.x - ps.x * 0.5, center.y - STOP_RADIUS - ps.y + 12.0)
+
+	# "LUAJ!"-bubbla över stationen som är på tur
+	if is_current and unlocked and stars == 0:
+		var bubble: Label = Label.new()
+		bubble.text = "▶ LUAJ!"
+		bubble.add_theme_font_size_override("font_size", 50)
+		bubble.add_theme_color_override("font_color", Color.WHITE)
+		var bb: StyleBoxFlat = _flat(COLOR_GOOD_TEXT, 36, 8, COLOR_GOOD_TEXT.darkened(0.3), 12.0)
+		bb.content_margin_left = 30.0
+		bb.content_margin_right = 30.0
+		bubble.add_theme_stylebox_override("normal", bb)
+		if font != null:
+			bubble.add_theme_font_override("font", font)
+		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(bubble)
+		var bsz: Vector2 = bubble.get_combined_minimum_size()
+		bubble.position = Vector2(center.x - bsz.x * 0.5, center.y - STOP_RADIUS - bsz.y - 34.0)
+		var bt: Tween = bubble.create_tween().set_loops()
+		bt.tween_property(bubble, "position:y", bubble.position.y - 14.0, 0.5).set_trans(Tween.TRANS_SINE)
+		bt.tween_property(bubble, "position:y", bubble.position.y, 0.5).set_trans(Tween.TRANS_SINE)
+
+	# namn och bokstäver under stoppet
+	var info: VBoxContainer = VBoxContainer.new()
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation", 6)
+	var title: Label = Label.new()
+	title.text = str(station["name_al"])
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_color_override("font_color", Color.WHITE if unlocked else Color("eef1f5"))
+	title.add_theme_color_override("font_outline_color", bg.darkened(0.5))
+	title.add_theme_constant_override("outline_size", 18)
+	if font != null:
+		title.add_theme_font_override("font", font)
+	info.add_child(title)
+	var chips: HBoxContainer = HBoxContainer.new()
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chips.add_theme_constant_override("separation", 8)
+	var letters: PackedStringArray = str(station["preview"]).split(" ", false)
+	for k in letters.size():
+		var chip: Label = Label.new()
+		chip.text = letters[k]
+		chip.custom_minimum_size = Vector2(60, 0)
+		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var letter_color: Color = Color(str(CHIP_COLORS[(index + k) % CHIP_COLORS.size()]))
+		if not unlocked:
+			letter_color = Color("9aa3ad")
+		chip.add_theme_color_override("font_color", letter_color)
+		chip.add_theme_font_size_override("font_size", 36)
+		chip.add_theme_stylebox_override("normal", _flat(Color(1, 1, 1, 0.95 if unlocked else 0.7), 16, 5, Color(0, 0, 0, 0.12), 6.0))
+		if font != null:
+			chip.add_theme_font_override("font", font)
+		chips.add_child(chip)
+	info.add_child(chips)
+	parent.add_child(info)
+	var isz: Vector2 = info.get_combined_minimum_size()
+	info.size = isz
+	info.position = Vector2(center.x - isz.x * 0.5, center.y + STOP_RADIUS + 14.0)
+
+
+func _add_arusha_marker(parent: Control, center: Vector2) -> void:
+	var bear: TextureRect = TextureRect.new()
+	bear.texture = load("res://images/games/bear.png") as Texture2D
+	bear.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bear.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bear.size = Vector2(150, 150)
+	bear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var on_right: bool = center.x < parent.custom_minimum_size.x * 0.5
+	bear.position = Vector2(center.x + (STOP_RADIUS + 10.0 if on_right else -STOP_RADIUS - 160.0), center.y - 40.0)
+	parent.add_child(bear)
+	var tw: Tween = bear.create_tween().set_loops()
+	tw.tween_property(bear, "position:y", bear.position.y - 22.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(bear, "position:y", bear.position.y, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+func _badge_label(text: String, size_px: int, fg: Color, bg: Color, radius: int) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.custom_minimum_size = Vector2(radius * 2, radius * 2)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size_px)
+	l.add_theme_color_override("font_color", fg)
+	l.add_theme_stylebox_override("normal", _flat(bg, radius, 5, Color(0, 0, 0, 0.18), 0.0))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var font: Font = _get_title_font()
+	if font != null:
+		l.add_theme_font_override("font", font)
+	return l
 
 
 func _style_map_header() -> void:
@@ -591,162 +802,6 @@ func _style_map_header() -> void:
 	map_progress_label.add_theme_stylebox_override("normal", pill)
 	map_progress_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	map_progress_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-
-
-func _make_path_dots(index: int) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in 4:
-		var dot: Label = Label.new()
-		dot.text = "●"
-		dot.add_theme_font_size_override("font_size", 30)
-		dot.add_theme_color_override("font_color", Color(str(CHIP_COLORS[(index * 2 + k) % CHIP_COLORS.size()])))
-		dot.add_theme_color_override("font_outline_color", Color.WHITE)
-		dot.add_theme_constant_override("outline_size", 10)
-		row.add_child(dot)
-	return row
-
-
-func _make_station_button(index: int) -> Button:
-	var station: Dictionary = LevelManager.get_station(index)
-	var playable: bool = LevelManager.is_station_playable(index)
-	var unlocked: bool = LevelManager.is_station_unlocked(index)
-	var stars: int = LevelManager.get_station_stars(index)
-	var base: Color = station["color"]
-	var bg: Color = base if unlocked else base.lerp(Color("e9eef4"), 0.45)
-	var font: Font = _get_title_font()
-
-	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(940, 236)
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if index % 2 == 0 else Control.SIZE_SHRINK_END
-	btn.focus_mode = Control.FOCUS_NONE
-	var card: StyleBoxFlat = _flat(bg, 52, 14, bg.darkened(0.3), 0.0)
-	card.border_width_left = 6
-	card.border_width_right = 6
-	card.border_width_top = 6
-	card.border_color = Color.WHITE if unlocked else Color(1, 1, 1, 0.7)
-	card.border_width_bottom = 14
-	card.shadow_color = Color(0.05, 0.2, 0.1, 0.25)
-	card.shadow_size = 12
-	card.shadow_offset = Vector2(0, 8)
-	var pressed: StyleBoxFlat = card.duplicate() as StyleBoxFlat
-	pressed.bg_color = bg.darkened(0.08)
-	pressed.shadow_offset = Vector2(0, 2)
-	for state in ["normal", "hover", "disabled", "focus"]:
-		btn.add_theme_stylebox_override(state, card)
-	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_stylebox_override("hover_pressed", pressed)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["margin_left", "margin_right"]:
-		margin.add_theme_constant_override(side, 26)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 22)
-	btn.add_child(margin)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 22)
-	margin.add_child(row)
-
-	# rund ikon
-	var icon_box: PanelContainer = PanelContainer.new()
-	icon_box.custom_minimum_size = Vector2(160, 160)
-	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_box.add_theme_stylebox_override("panel", _flat(Color(1, 1, 1, 0.92), 80, 8, bg.darkened(0.2), 0.0))
-	var icon: Label = Label.new()
-	icon.text = str(station["emoji"])
-	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon.add_theme_font_size_override("font_size", 92)
-	icon_box.add_child(icon)
-	row.add_child(icon_box)
-
-	# namn och bokstäver
-	var info: VBoxContainer = VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info.add_theme_constant_override("separation", 4)
-	row.add_child(info)
-	var tag: Label = Label.new()
-	tag.text = "STACIONI %d" % (index + 1)
-	tag.add_theme_font_size_override("font_size", 32)
-	tag.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	tag.add_theme_color_override("font_outline_color", bg.darkened(0.45))
-	tag.add_theme_constant_override("outline_size", 8)
-	var title: Label = Label.new()
-	title.text = str(station["name_al"])
-	title.add_theme_font_size_override("font_size", 68)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	title.add_theme_color_override("font_outline_color", bg.darkened(0.5))
-	title.add_theme_constant_override("outline_size", 18)
-	if font != null:
-		tag.add_theme_font_override("font", font)
-		title.add_theme_font_override("font", font)
-	info.add_child(tag)
-	info.add_child(title)
-	var chips: HBoxContainer = HBoxContainer.new()
-	chips.add_theme_constant_override("separation", 8)
-	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var letters: PackedStringArray = str(station["preview"]).split(" ", false)
-	for k in letters.size():
-		var chip: Label = Label.new()
-		chip.text = letters[k]
-		var chip_color: Color = Color(str(CHIP_COLORS[(index + k) % CHIP_COLORS.size()]))
-		if not unlocked:
-			chip_color = chip_color.lerp(Color("c9d1dc"), 0.5)
-		chip.add_theme_stylebox_override("normal", _flat(chip_color, 16, 5, chip_color.darkened(0.3), 6.0))
-		chip.add_theme_font_size_override("font_size", 38)
-		chip.add_theme_color_override("font_color", Color.WHITE)
-		chip.custom_minimum_size = Vector2(62, 0)
-		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if font != null:
-			chip.add_theme_font_override("font", font)
-		chips.add_child(chip)
-	info.add_child(chips)
-
-	# status till höger
-	var status: Label = Label.new()
-	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.custom_minimum_size = Vector2(150, 0)
-	if not playable:
-		status.text = "🚧\nSë shpejti"
-		status.add_theme_font_size_override("font_size", 34)
-	elif not unlocked:
-		status.text = "🔒"
-		status.add_theme_font_size_override("font_size", 80)
-	elif stars > 0:
-		status.text = "⭐".repeat(stars) + "\nLuaj sërish"
-		status.add_theme_font_size_override("font_size", 40)
-	else:
-		status.text = "▶\nLuaj!"
-		status.add_theme_font_size_override("font_size", 48)
-	status.add_theme_color_override("font_color", Color.WHITE)
-	status.add_theme_color_override("font_outline_color", bg.darkened(0.45))
-	status.add_theme_constant_override("outline_size", 10)
-	if font != null:
-		status.add_theme_font_override("font", font)
-	row.add_child(status)
-
-	# Släpp igenom dragrörelser till ScrollContainer så att man kan scrolla var som helst på kartan.
-	btn.mouse_filter = Control.MOUSE_FILTER_PASS
-	btn.disabled = not unlocked
-	if unlocked:
-		btn.button_down.connect(_on_station_button_down)
-		btn.pressed.connect(_on_station_card_pressed.bind(index))
-		if stars == 0:
-			btn.pivot_offset = btn.custom_minimum_size * 0.5
-			var pulse: Tween = create_tween().set_loops()
-			pulse.tween_property(btn, "scale", Vector2(1.03, 1.03), 0.6).set_trans(Tween.TRANS_SINE)
-			pulse.tween_property(btn, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE)
-			btn.tree_exiting.connect(pulse.kill)
-	return btn
 
 
 var _map_scroll_at_press: int = 0
