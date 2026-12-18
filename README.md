@@ -26,10 +26,13 @@ res://
 │   ├── audio_manager.gd       # Autoload "AudioManager"
 │   ├── level_manager.gd       # Autoload "LevelManager" (data + sparning)
 │   └── main.gd                # spellogik och UI
+├── export_presets.cfg         # Android-preset (com.rugovani.abc, arm64 + armv7)
+├── fonts/
+│   └── NotoColorEmoji.ttf     # emoji-ikoner som fungerar på alla telefoner (OFL)
 ├── audio/
 │   ├── letters/  words/  sfx/ # lägg röstinspelningar här (se audio/README.md)
 └── images/
-    └── letters/               # lägg bilder här (se images/README.md)
+    └── letters/               # ordbilderna (512×512 PNG) – byt gärna mot egna
 ```
 
 ## Nod-träd för `Main.tscn`
@@ -130,9 +133,9 @@ och `_style_static_ui`), så scenen har inga extra resursfiler.
 | `rendering/textures/vram_compression/import_etc2_astc` | `true` (krävs för Android-export) |
 | Autoload | `AudioManager` → `res://scripts/audio_manager.gd`, `LevelManager` → `res://scripts/level_manager.gd` |
 
-**Android-export:** Project → Export → Add… → Android. Sätt `package/unique_name` till `com.rugovani.abc`,
-`screen/orientation` blir Portrait från projektet. Under fliken **Resources** → *Filters to export non-resource
-files*: lägg till `*.json` så att `data/alphabet_levels.json` följer med i APK:n.
+**Android-export:** `export_presets.cfg` finns redan i repot (paket `com.rugovani.abc`, `*.json` med i
+exporten). I Godot: Project → Export → Android → ange din keystore under *Keystore → Release* och slå på
+`package/signed`, eller exportera osignerat och signera själv.
 
 ## Lägga till fler stationer
 

@@ -18,6 +18,7 @@ const COLOR_TILE: Color = Color("ffd6a5")
 const COLOR_LOCKED: Color = Color("c9d1dc")
 const STEP_NAMES: Array = ["Upptäck", "Hitta ordet", "Bygg ordet"]
 const MAX_TILES: int = 6
+const EMOJI_FONT_PATH: String = "res://fonts/NotoColorEmoji.ttf"
 
 @onready var hud: PanelContainer = %HUD
 @onready var map_button: Button = %MapButton
@@ -129,6 +130,13 @@ func _notification(what: int) -> void:
 func _apply_theme() -> void:
 	var t: Theme = Theme.new()
 	t.default_font_size = 44
+	if ResourceLoader.exists(EMOJI_FONT_PATH):
+		var emoji_font: Font = load(EMOJI_FONT_PATH) as Font
+		if emoji_font != null:
+			var font: FontVariation = FontVariation.new()
+			font.base_font = ThemeDB.fallback_font
+			font.fallbacks = [emoji_font]
+			t.default_font = font
 	t.set_color("font_color", "Label", COLOR_TEXT)
 	t.set_color("default_color", "RichTextLabel", COLOR_TEXT)
 	t.set_font_size("normal_font_size", "RichTextLabel", 44)
@@ -315,7 +323,7 @@ func _update_step(step: int) -> void:
 		if i == step:
 			parts.append("[color=#%s][b]%d. %s[/b][/color]" % [COLOR_ACCENT.to_html(false), i + 1, step_name])
 		elif i < step:
-			parts.append("[color=#%s]✓ %s[/color]" % [COLOR_GOOD_TEXT.to_html(false), step_name])
+			parts.append("[color=#%s]✔ %s[/color]" % [COLOR_GOOD_TEXT.to_html(false), step_name])
 		else:
 			parts.append("[color=#%s]%d. %s[/color]" % [COLOR_MUTED_TEXT.to_html(false), i + 1, step_name])
 	step_label.text = "[center]%s[/center]" % "   ›   ".join(parts)
@@ -368,10 +376,11 @@ func _update_mute_buttons() -> void:
 
 
 func _on_voice_missing(path: String) -> void:
-	if path == "" or _missing_voice_paths.has(path):
+	# Visas bara en gång per session så att notisen inte stör spelet.
+	if path == "" or not _missing_voice_paths.is_empty():
 		return
 	_missing_voice_paths[path] = true
-	_show_toast("🎙 Inspelning saknas ännu: %s\nLägg filen i %s" % [path.get_file(), path.get_base_dir()])
+	_show_toast("🎙 Röstinspelningar saknas ännu (t.ex. %s).\nLägg filer i res://audio/ – se audio/README.md" % path.get_file())
 
 
 func _show_toast(text: String) -> void:
@@ -442,7 +451,7 @@ func _make_station_button(index: int) -> Button:
 
 
 func _stars_text(stars: int) -> String:
-	return "⭐".repeat(stars) + "☆".repeat(3 - stars)
+	return "⭐".repeat(stars) + "⚪".repeat(3 - stars)
 
 
 # ======================================================================

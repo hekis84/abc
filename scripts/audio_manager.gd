@@ -100,7 +100,7 @@ func stop_voice() -> void:
 	_voice_token += 1
 	if _voice_player != null:
 		_voice_player.stop()
-	if _tts_available():
+	if _tts_voice_id != "":
 		DisplayServer.tts_stop()
 	_tts_started_at = -1.0
 

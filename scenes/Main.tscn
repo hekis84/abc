@@ -117,19 +117,14 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="Content" type="Control" parent="SafeMargin/Layout"]
+[node name="Content" type="MarginContainer" parent="SafeMargin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
 [node name="DiscoverPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 theme_override_constants/separation = 18
 
 [node name="DiscoverCounter" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
@@ -219,12 +214,7 @@ text = "Nästa ▶"
 [node name="QuizPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 theme_override_constants/separation = 22
 
 [node name="QuizCounter" type="Label" parent="SafeMargin/Layout/Content/QuizPanel"]
@@ -274,12 +264,7 @@ autowrap_mode = 3
 [node name="BuildPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 theme_override_constants/separation = 22
 
 [node name="BuildCounter" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
@@ -297,7 +282,7 @@ autowrap_mode = 3
 
 [node name="BuildImageHolder" type="PanelContainer" parent="SafeMargin/Layout/Content/BuildPanel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 300)
+custom_minimum_size = Vector2(360, 260)
 layout_mode = 2
 size_flags_horizontal = 4
 
@@ -322,11 +307,6 @@ custom_minimum_size = Vector2(0, 170)
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
-
-[node name="TilesLabel" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
-layout_mode = 2
-text = "Bokstäver:"
-horizontal_alignment = 1
 
 [node name="TilesRow" type="HBoxContainer" parent="SafeMargin/Layout/Content/BuildPanel"]
 unique_name_in_owner = true
@@ -551,16 +531,14 @@ text = "🗺 Till kartan"
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
 offset_left = 60.0
-offset_top = -260.0
+offset_top = 330.0
 offset_right = -60.0
-offset_bottom = -90.0
+offset_bottom = 470.0
 grow_horizontal = 2
-grow_vertical = 0
+mouse_filter = 2
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
