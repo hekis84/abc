@@ -1,0 +1,187 @@
+extends MiniGameBase
+## Minispel 4c – "Kërcimi i Arushës": Arusha hoppar automatiskt mellan plattformar (som Doodle Jump).
+## Håll på vänster/höger halva av skärmen för att styra. Faller hon studsar hon upp från säkerhetsmattan.
+
+const GRAVITY: float = 2500.0
+const JUMP_VELOCITY: float = -1500.0
+const MAT_BOUNCE: float = -1900.0
+const MOVE_SPEED: float = 640.0
+const MAT_HEIGHT: float = 250.0
+const PICKUP_DISTANCE: float = 120.0
+
+@onready var world: Control = %World
+@onready var arusha: Control = %Arusha
+@onready var mat: Control = %SafetyMat
+@onready var left_button: Control = %LeftButton
+@onready var right_button: Control = %RightButton
+
+var _vel: Vector2 = Vector2.ZERO
+var _platforms: Array[Control] = []
+var _tokens: Array[Control] = []
+var _highest_y: float = 0.0
+var _touch_dirs: Dictionary = {}
+var _playing: bool = false
+## Sätts av automatiska tester för att styra utan pekskärm.
+var test_dir: float = 0.0
+
+
+func _verb() -> String:
+	return "Mblidh"
+
+
+func _begin() -> void:
+	penalize_wrong = false
+	_make_background(Color("8ed6ff"), Color("e8fbff"))
+	await get_tree().process_frame
+	var ground_y: float = size.y - MAT_HEIGHT - 160.0
+	arusha.position = Vector2(size.x * 0.5 - arusha.size.x * 0.5, ground_y - arusha.size.y)
+	_add_platform(size.x * 0.5 - 200.0, ground_y, 400.0, false)
+	_highest_y = ground_y
+	while _highest_y > -size.y:
+		_spawn_row()
+	_vel.y = JUMP_VELOCITY
+	_playing = true
+
+
+func _spawn_row() -> void:
+	_highest_y -= randf_range(215.0, 265.0) * clampf(speed, 0.8, 1.15)
+	var w: float = randf_range(230.0, 320.0)
+	var x: float = randf_range(30.0, size.x - w - 30.0)
+	_add_platform(x, _highest_y, w, randf() < 0.65)
+
+
+func _add_platform(x: float, y: float, w: float, with_item: bool) -> void:
+	var p: Panel = Panel.new()
+	p.position = Vector2(x, y)
+	p.size = Vector2(w, 46.0)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = _flat(Color("6cc644"), 23, 16, Color("8d5a2b"))
+	sb.border_width_top = 6
+	sb.border_color = Color("8d5a2b")
+	p.add_theme_stylebox_override("panel", sb)
+	world.add_child(p)
+	_platforms.append(p)
+	if with_item:
+		var token: Control = _make_token(_pick_item())
+		token.position = Vector2(x + w * 0.5 - TOKEN_SIZE * 0.5, y - TOKEN_SIZE - 40.0)
+		world.add_child(token)
+		_tokens.append(token)
+		var bob: Tween = create_tween().set_loops()
+		bob.tween_property(token, "position:y", token.position.y - 16.0, 0.6).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(token, "position:y", token.position.y, 0.6).set_trans(Tween.TRANS_SINE)
+		token.tree_exiting.connect(bob.kill)
+
+
+func _physics_process(delta: float) -> void:
+	if not _playing or finished:
+		return
+	var dir: float = test_dir
+	for d in _touch_dirs.values():
+		dir += float(d)
+	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
+		dir -= 1.0
+	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
+		dir += 1.0
+	dir = clampf(dir, -1.0, 1.0)
+	left_button.modulate.a = 1.0 if dir < 0.0 else 0.6
+	right_button.modulate.a = 1.0 if dir > 0.0 else 0.6
+	if dir != 0.0:
+		arusha.scale.x = signf(dir) * absf(arusha.scale.x)
+
+	_vel.x = dir * MOVE_SPEED
+	_vel.y += GRAVITY * delta
+	var prev_feet: float = arusha.position.y + arusha.size.y
+	arusha.position += _vel * delta
+	var half: float = arusha.size.x * 0.5
+	var cx: float = arusha.position.x + half
+	if cx < 0.0:
+		arusha.position.x += size.x
+	elif cx > size.x:
+		arusha.position.x -= size.x
+	cx = arusha.position.x + half
+	var feet: float = arusha.position.y + arusha.size.y
+
+	if _vel.y > 0.0:
+		for p in _platforms:
+			var top: float = p.position.y
+			if prev_feet <= top + 6.0 and feet >= top and cx > p.position.x - 25.0 and cx < p.position.x + p.size.x + 25.0:
+				arusha.position.y = top - arusha.size.y
+				_vel.y = JUMP_VELOCITY
+				_squash()
+				break
+
+	# säkerhetsmattan längst ner i bild: studsa upp igen
+	var view_bottom: float = -world.position.y + size.y
+	if arusha.position.y + arusha.size.y > view_bottom - MAT_HEIGHT and _vel.y > 0.0:
+		arusha.position.y = view_bottom - MAT_HEIGHT - arusha.size.y
+		_vel.y = MAT_BOUNCE
+		_squash()
+		_pop(mat)
+		AudioManager.play_sfx("whoosh")
+		_float_text("Hop!", Vector2(cx, size.y - MAT_HEIGHT - 120.0), Color("ffd166"))
+
+	# kameran följer uppåt
+	var screen_y: float = arusha.position.y + world.position.y
+	if screen_y < size.y * 0.42:
+		world.position.y += size.y * 0.42 - screen_y
+	while _highest_y > -world.position.y - 300.0:
+		_spawn_row()
+	_cleanup(view_bottom)
+
+	var center: Vector2 = arusha.position + arusha.size * 0.5
+	for token in _tokens.duplicate():
+		var t: Control = token
+		var tc: Vector2 = t.position + Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
+		if tc.distance_to(center) < PICKUP_DISTANCE:
+			_collect(t, tc)
+
+
+func _collect(token: Control, world_center: Vector2) -> void:
+	_tokens.erase(token)
+	var screen_pos: Vector2 = world_center + world.position
+	var ok: bool = _handle_item(str(token.get_meta("text")), str(token.get_meta("kind")), screen_pos)
+	var tw: Tween = create_tween().set_parallel(true)
+	if ok:
+		token.pivot_offset = Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
+		tw.tween_property(token, "scale", Vector2(1.6, 1.6), 0.2)
+		tw.tween_property(token, "modulate:a", 0.0, 0.25)
+	else:
+		_shake(arusha)
+		tw.tween_property(token, "position:y", token.position.y - 200.0, 0.4)
+		tw.tween_property(token, "modulate:a", 0.0, 0.4)
+	tw.chain().tween_callback(token.queue_free)
+
+
+func _squash() -> void:
+	var sx: float = signf(arusha.scale.x) if arusha.scale.x != 0.0 else 1.0
+	arusha.pivot_offset = Vector2(arusha.size.x * 0.5, arusha.size.y)
+	var tw: Tween = create_tween()
+	tw.tween_property(arusha, "scale", Vector2(1.2 * sx, 0.8), 0.06)
+	tw.tween_property(arusha, "scale", Vector2(sx, 1.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _cleanup(view_bottom: float) -> void:
+	for p in _platforms.duplicate():
+		var plat: Control = p
+		if plat.position.y > view_bottom + 200.0:
+			_platforms.erase(plat)
+			plat.queue_free()
+	for t in _tokens.duplicate():
+		var tok: Control = t
+		if tok.position.y > view_bottom + 200.0:
+			_tokens.erase(tok)
+			tok.queue_free()
+
+
+func _input(event: InputEvent) -> void:
+	if not _playing:
+		return
+	if event is InputEventScreenTouch:
+		var touch: InputEventScreenTouch = event
+		if touch.pressed:
+			_touch_dirs[touch.index] = -1.0 if touch.position.x < size.x * 0.5 else 1.0
+		else:
+			_touch_dirs.erase(touch.index)
+	elif event is InputEventScreenDrag:
+		var drag: InputEventScreenDrag = event
+		_touch_dirs[drag.index] = -1.0 if drag.position.x < size.x * 0.5 else 1.0

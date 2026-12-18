@@ -86,6 +86,7 @@ func _normalize_station(raw: Dictionary) -> Dictionary:
 		"coming_soon": bool(raw.get("coming_soon", false)),
 		"preview": preview,
 		"emoji": str(raw.get("emoji", "📍")),
+		"mini_game": raw.get("mini_game", {}) if typeof(raw.get("mini_game", {})) == TYPE_DICTIONARY else {},
 		"letters": letters,
 		"build_words": build_words,
 	}

@@ -11,6 +11,13 @@ Varje station har tre moment:
 2. **Hitta rätt ord**: "Vilket ord börjar på bokstaven Dh?" med fyra stora bild/emoji-knappar. Rätt svar blir grönt och ger en flygande stjärna, fel svar blir rött och skakar.
 3. **Bygg ordet**: tryck på utblandade bokstavsbrickor i rätt ordning (t.ex. `DH-Ë-M-B`). Digrafer som DH är egna brickor, precis som i alfabetet.
 
+4. **Lojë (minispel)** – ett av tre bonusspel, olika per station:
+   - **Kap shkronjat** – dra korgen med björnen Arusha i sidled och fånga rätt bokstäver.
+   - **Prit shkronjat** – svep (Fruit Ninja-stil) över rätt bokstäver och frukter som kastas upp.
+   - **Kërcimi i Arushës** – Arusha hoppar automatiskt mellan plattformar; håll vänster/höger halva av skärmen för att styra. Faller hon studsar hon upp från säkerhetsmattan.
+
+   Inget game over: man spelar tills målet är nått.
+
 Därefter visas resultatet med 1–3 stjärnor (0–1 fel = 3, 2–4 fel = 2, fler = 1) och nästa station låses upp.
 
 ## Mappstruktur
@@ -170,3 +177,24 @@ Ta bort `"coming_soon": true` på en station i `data/alphabet_levels.json` och f
 
 Nollställa framsteg under test: radera `user://progress.json` (Project → Open User Data Folder) eller anropa
 `LevelManager.reset_progress()`.
+
+## Minispel – regler i JSON (`mini_game` per station)
+
+```json
+"mini_game": { "type": "catch", "mode": "letter", "target": "A", "goal": 5, "speed": 0.8, "fruits": ["🍎", "🍓"] }
+"mini_game": { "type": "jump",  "mode": "word",   "word": ["DH", "Ë", "M", "B"], "speed": 1.0, "fruits": ["🍓"] }
+"mini_game": { "type": "slice", "mode": "fruit",  "target": "X", "goal": 6, "bonus_fruit": "🍉", "speed": 1.1 }
+```
+
+| Fält | Värden |
+|---|---|
+| `type` | `catch` (Kap shkronjat), `slice` (Prit shkronjat), `jump` (Kërcimi i Arushës) |
+| `mode` | `letter` = fånga målbokstaven · `fruit` = målbokstav + `bonus_fruit` inom 3 s ger kombo x2, löv 🍂 ska undvikas · `word` = brickorna i `word` i rätt ordning |
+| `target` / `goal` | målbokstav och antal (lägena `letter`/`fruit`) |
+| `word` | brickor i ordning, digrafer som en bricka (`"DH"`, `"LL"`) |
+| `speed` | tempo 0.5–1.6 (1.0 = normalt) |
+| `fruits` | bonusfrukter som dyker upp |
+
+Scenerna är `scenes/CatchGame.tscn`, `SliceGame.tscn` och `ArushaGame.tscn`. Skripten ärver `scripts/minigame_base.gd`
+(`MiniGameBase`), som sköter regler, rubrik, framsteg och slutskärm och skickar `game_finished(stars, score)`.
+Main startar spelet i `%GameLayer` efter Bygg ordet (`_start_mini_game()` i `main.gd`).

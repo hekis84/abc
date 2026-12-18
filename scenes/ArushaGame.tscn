@@ -1,0 +1,104 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/arusha_game.gd" id="1_jump"]
+[ext_resource type="Texture2D" path="res://images/games/bear.png" id="2_bear"]
+
+[sub_resource type="StyleBoxFlat" id="Style_mat"]
+bg_color = Color(0.94, 0.27, 0.32, 1)
+border_width_top = 10
+border_width_bottom = 10
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[sub_resource type="StyleBoxFlat" id="Style_arrow"]
+bg_color = Color(1, 1, 1, 0.75)
+border_width_bottom = 10
+border_color = Color(0.23, 0.53, 1, 1)
+corner_radius_top_left = 85
+corner_radius_top_right = 85
+corner_radius_bottom_right = 85
+corner_radius_bottom_left = 85
+
+[node name="ArushaGame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_jump")
+
+[node name="World" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Arusha" type="TextureRect" parent="World"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 150.0
+offset_bottom = 150.0
+mouse_filter = 2
+texture = ExtResource("2_bear")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SafetyMat" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -250.0
+offset_right = -20.0
+offset_bottom = -196.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_mat")
+
+[node name="LeftButton" type="Label" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -190.0
+offset_right = 200.0
+offset_bottom = -20.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.23, 0.53, 1, 1)
+theme_override_font_sizes/font_size = 90
+theme_override_styles/normal = SubResource("Style_arrow")
+text = "◀"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightButton" type="Label" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -190.0
+offset_right = -30.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.23, 0.53, 1, 1)
+theme_override_font_sizes/font_size = 90
+theme_override_styles/normal = SubResource("Style_arrow")
+text = "▶"
+horizontal_alignment = 1
+vertical_alignment = 1

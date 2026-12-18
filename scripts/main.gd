@@ -2,7 +2,7 @@ extends Control
 ## Huvudscen för "Udhëtimi i ABC-së".
 ## Flöde per station: Karta → 1. Upptäck & Lyssna → 2. Hitta rätt ord → 3. Bygg ordet → Resultat.
 
-enum Screen { START, MAP, DISCOVER, QUIZ, BUILD, RESULT }
+enum Screen { START, MAP, DISCOVER, QUIZ, BUILD, GAME, RESULT }
 
 const COLOR_HUD: Color = Color("3a86ff")
 const COLOR_PRIMARY: Color = Color("3a86ff")
@@ -16,7 +16,12 @@ const COLOR_MUTED_TEXT: Color = Color("5c6b7a")
 const COLOR_CARD: Color = Color("ffffff")
 const COLOR_TILE: Color = Color("ffd6a5")
 const COLOR_LOCKED: Color = Color("c9d1dc")
-const STEP_NAMES: Array = ["Zbulo", "Gjej fjalën", "Ndërto fjalën"]
+const STEP_NAMES: Array = ["Zbulo", "Gjej", "Ndërto", "Lojë"]
+const MINI_GAME_SCENES: Dictionary = {
+	"catch": "res://scenes/CatchGame.tscn",
+	"slice": "res://scenes/SliceGame.tscn",
+	"jump": "res://scenes/ArushaGame.tscn",
+}
 const CHIP_COLORS: Array = ["e63946", "ff8c42", "ffbe0b", "2bb673", "00b4d8", "3a86ff", "9d4edd"]
 const MAX_TILES: int = 6
 const EMOJI_FONT_PATH: String = "res://fonts/NotoColorEmoji.ttf"
@@ -87,6 +92,7 @@ const START_BUTTON_RECT: Rect2 = Rect2(92, 1508, 896, 252)
 @onready var toast_label: Label = %Toast
 
 @onready var start_panel: Control = %StartPanel
+@onready var game_layer: Control = %GameLayer
 @onready var loading_bar: ProgressBar = %LoadingBar
 @onready var play_button: Button = %PlayButton
 
@@ -380,6 +386,7 @@ func _go_to_map(play_sound: bool = true) -> void:
 	_session_id += 1
 	current_screen = Screen.MAP
 	AudioManager.stop_voice()
+	_clear_children(game_layer)
 	result_overlay.visible = false
 	_refresh_map()
 	map_panel.visible = true
@@ -942,7 +949,7 @@ func _on_quiz_listen_pressed() -> void:
 
 func _start_build() -> void:
 	if build_words.is_empty():
-		_finish_station()
+		_start_mini_game()
 		return
 	current_screen = Screen.BUILD
 	build_index = 0
@@ -1047,7 +1054,7 @@ func _on_build_word_complete() -> void:
 	if build_index < build_words.size():
 		_show_build_word()
 	else:
-		_finish_station()
+		_start_mini_game()
 
 
 func _on_build_listen_pressed() -> void:
@@ -1056,6 +1063,40 @@ func _on_build_listen_pressed() -> void:
 	var word: Dictionary = build_words[build_index]
 	_bounce(build_listen_button, 1.06)
 	AudioManager.play_voice(str(word["audio_word_path"]), str(word["word_al"]))
+
+
+# ---------- Moment 4: Lojë (minispel) ----------
+
+func _start_mini_game() -> void:
+	var station: Dictionary = LevelManager.get_station(station_index)
+	var config: Dictionary = station.get("mini_game", {})
+	var path: String = str(MINI_GAME_SCENES.get(str(config.get("type", "")), ""))
+	if path == "" or not ResourceLoader.exists(path):
+		_finish_station()
+		return
+	current_screen = Screen.GAME
+	_update_step(3)
+	_clear_children(game_layer)
+	var game: MiniGameBase = (load(path) as PackedScene).instantiate() as MiniGameBase
+	game_layer.add_child(game)
+	game.game_finished.connect(_on_mini_game_finished)
+	game.game_exited.connect(_on_mini_game_exited)
+	game.start(config, station_letters)
+	AudioManager.play_sfx("whoosh")
+
+
+func _on_mini_game_finished(stars: int, game_score: int) -> void:
+	if current_screen != Screen.GAME:
+		return
+	score += game_score
+	LevelManager.add_collected_stars(stars)
+	_clear_children(game_layer)
+	_finish_station()
+
+
+func _on_mini_game_exited() -> void:
+	AudioManager.play_sfx("tap")
+	_go_to_map()
 
 
 # ---------- Resultat ----------

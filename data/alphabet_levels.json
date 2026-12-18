@@ -77,7 +77,18 @@
           ]
         }
       ],
-      "emoji": "🏡"
+      "emoji": "🏡",
+      "mini_game": {
+        "type": "catch",
+        "mode": "letter",
+        "target": "A",
+        "goal": 5,
+        "speed": 0.8,
+        "fruits": [
+          "🍎",
+          "🍓"
+        ]
+      }
     },
     {
       "id": "station_2",
@@ -153,7 +164,19 @@
           ]
         }
       ],
-      "emoji": "🌊"
+      "emoji": "🌊",
+      "mini_game": {
+        "type": "slice",
+        "mode": "letter",
+        "target": "Dh",
+        "goal": 6,
+        "speed": 0.85,
+        "fruits": [
+          "🍎",
+          "🍓",
+          "🍉"
+        ]
+      }
     },
     {
       "id": "station_3",
@@ -230,7 +253,17 @@
           ]
         }
       ],
-      "emoji": "🌲"
+      "emoji": "🌲",
+      "mini_game": {
+        "type": "jump",
+        "mode": "letter",
+        "target": "Gj",
+        "goal": 4,
+        "speed": 0.9,
+        "fruits": [
+          "🍎"
+        ]
+      }
     },
     {
       "id": "station_4",
@@ -307,7 +340,18 @@
           ]
         }
       ],
-      "emoji": "🐟"
+      "emoji": "🐟",
+      "mini_game": {
+        "type": "catch",
+        "mode": "fruit",
+        "target": "K",
+        "goal": 5,
+        "speed": 1.0,
+        "bonus_fruit": "🍎",
+        "fruits": [
+          "🍎"
+        ]
+      }
     },
     {
       "id": "station_5",
@@ -384,7 +428,22 @@
           ]
         }
       ],
-      "emoji": "🗻"
+      "emoji": "🗻",
+      "mini_game": {
+        "type": "slice",
+        "mode": "word",
+        "word": [
+          "M",
+          "O",
+          "LL",
+          "Ë"
+        ],
+        "speed": 0.95,
+        "fruits": [
+          "🍌",
+          "🍇"
+        ]
+      }
     },
     {
       "id": "station_6",
@@ -459,7 +518,20 @@
           ]
         }
       ],
-      "emoji": "🚣"
+      "emoji": "🚣",
+      "mini_game": {
+        "type": "jump",
+        "mode": "word",
+        "word": [
+          "Q",
+          "E",
+          "N"
+        ],
+        "speed": 1.0,
+        "fruits": [
+          "🍓"
+        ]
+      }
     },
     {
       "id": "station_7",
@@ -539,7 +611,22 @@
           "audio_word_path": "res://audio/words/shi.ogg"
         }
       ],
-      "emoji": "🏢"
+      "emoji": "🏢",
+      "mini_game": {
+        "type": "catch",
+        "mode": "word",
+        "word": [
+          "T",
+          "R",
+          "E",
+          "N"
+        ],
+        "speed": 1.1,
+        "fruits": [
+          "🍓",
+          "🍇"
+        ]
+      }
     },
     {
       "id": "station_8",
@@ -615,7 +702,18 @@
           ]
         }
       ],
-      "emoji": "🏰"
+      "emoji": "🏰",
+      "mini_game": {
+        "type": "slice",
+        "mode": "fruit",
+        "target": "X",
+        "goal": 6,
+        "speed": 1.1,
+        "bonus_fruit": "🍉",
+        "fruits": [
+          "🍉"
+        ]
+      }
     },
     {
       "id": "station_9",
@@ -689,7 +787,21 @@
           ]
         }
       ],
-      "emoji": "⭐"
+      "emoji": "⭐",
+      "mini_game": {
+        "type": "jump",
+        "mode": "word",
+        "word": [
+          "Z",
+          "O",
+          "G"
+        ],
+        "speed": 1.1,
+        "fruits": [
+          "🍎",
+          "🍌"
+        ]
+      }
     }
   ]
 }
