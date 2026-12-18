@@ -20,9 +20,12 @@ const STEP_NAMES: Array = ["Upptäck", "Hitta ordet", "Bygg ordet"]
 const MAX_TILES: int = 6
 const EMOJI_FONT_PATH: String = "res://fonts/NotoColorEmoji.ttf"
 const TITLE_FONT_PATH: String = "res://fonts/Fredoka-Bold.ttf"
-const START_TITLE: String = "ABC SHQIP"
-const TITLE_COLORS: Array = ["e63946", "ffbe0b", "3a86ff", "2bb673", "e63946", "ff8c42", "3a86ff", "ffbe0b", "2bb673"]
-const LOADING_TIME: float = 2.4
+const LOADING_TIME: float = 2.6
+## Startbilden (images/start_bg.png) är 1080×1920. Rubrik, banner och tipsrad är inritade i bilden;
+## laddningsbaren och knappen placeras ovanpå med dessa bildkoordinater.
+const START_IMAGE_SIZE: Vector2 = Vector2(1080, 1920)
+const START_TRACK_RECT: Rect2 = Rect2(122, 1660, 836, 62)
+const START_BUTTON_RECT: Rect2 = Rect2(92, 1508, 896, 252)
 
 @onready var hud: PanelContainer = %HUD
 @onready var map_button: Button = %MapButton
@@ -83,12 +86,8 @@ const LOADING_TIME: float = 2.4
 @onready var toast_label: Label = %Toast
 
 @onready var start_panel: Control = %StartPanel
-@onready var title_row: HBoxContainer = %TitleRow
-@onready var start_subtitle: Label = %StartSubtitle
-@onready var loading_label: Label = %LoadingLabel
 @onready var loading_bar: ProgressBar = %LoadingBar
 @onready var play_button: Button = %PlayButton
-@onready var tip_label: Label = %TipLabel
 
 var current_screen: Screen = Screen.START
 var station_index: int = -1
@@ -117,6 +116,7 @@ var _progress_tween: Tween
 var _missing_voice_paths: Dictionary = {}
 var _title_font: Font
 var _bar_marker: Label
+var _start_scale: float = 1.0
 var _loading_time: float = 0.0
 var _loading_done: bool = false
 
@@ -425,94 +425,58 @@ func _show_start() -> void:
 	_loading_done = false
 	if ResourceLoader.exists(TITLE_FONT_PATH):
 		_title_font = load(TITLE_FONT_PATH) as Font
-	_build_start_title()
 
-	var banner: StyleBoxFlat = _flat(Color.WHITE, 40, 8, Color("e0a100"), 18.0)
-	banner.content_margin_left = 44.0
-	banner.content_margin_right = 44.0
-	start_subtitle.add_theme_stylebox_override("normal", banner)
-	start_subtitle.add_theme_font_size_override("font_size", 52)
-	start_subtitle.add_theme_color_override("font_color", COLOR_ACCENT)
-	if _title_font != null:
-		start_subtitle.add_theme_font_override("font", _title_font)
-		loading_label.add_theme_font_override("font", _title_font)
-		play_button.add_theme_font_override("font", _title_font)
-	start_subtitle.pivot_offset = Vector2(300, 50)
-
-	loading_label.add_theme_font_size_override("font_size", 54)
-	loading_label.add_theme_color_override("font_color", Color.WHITE)
-	loading_label.add_theme_color_override("font_outline_color", Color("1f6b2a"))
-	loading_label.add_theme_constant_override("outline_size", 16)
-	loading_label.visible = true
-
-	var bar_bg: StyleBoxFlat = _flat(Color(1, 1, 1, 0.85), 32, 8, Color("9c6b30"), 0.0)
-	bar_bg.border_width_left = 6
-	bar_bg.border_width_right = 6
-	bar_bg.border_width_top = 6
-	bar_bg.border_color = Color("9c6b30")
-	var bar_fill: StyleBoxFlat = _flat(COLOR_SECONDARY, 28, 8, Color("e08a00"), 0.0)
-	loading_bar.add_theme_stylebox_override("background", bar_bg)
-	loading_bar.add_theme_stylebox_override("fill", bar_fill)
+	loading_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	var fill: StyleBoxFlat = _flat(Color("ffa62b"), 31, 0, Color.TRANSPARENT, 0.0)
+	fill.border_width_top = 10
+	fill.border_width_bottom = 8
+	fill.border_color = Color("ffd166")
+	fill.border_blend = true
+	loading_bar.add_theme_stylebox_override("fill", fill)
 	loading_bar.value = 0.0
 	loading_bar.visible = true
+
 	if _bar_marker == null:
 		_bar_marker = Label.new()
-		_bar_marker.text = "🐝"
-		_bar_marker.add_theme_font_size_override("font_size", 84)
+		_bar_marker.text = "🚂"
 		_bar_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		loading_bar.add_child(_bar_marker)
+		start_panel.add_child(_bar_marker)
+	_bar_marker.visible = true
 
-	tip_label.add_theme_stylebox_override("normal", _flat(Color(0.1, 0.25, 0.12, 0.78), 34, 0, Color.TRANSPARENT, 22.0))
-	tip_label.add_theme_color_override("font_color", Color.WHITE)
-	tip_label.add_theme_font_size_override("font_size", 40)
-
-	_style_button(play_button, COLOR_GOOD_TEXT, Color.WHITE, 84)
+	_style_button(play_button, COLOR_GOOD_TEXT, Color.WHITE, 96)
+	if _title_font != null:
+		play_button.add_theme_font_override("font", _title_font)
 	play_button.visible = false
 	if not play_button.pressed.is_connected(_on_play_pressed):
 		play_button.pressed.connect(_on_play_pressed)
+	if not start_panel.resized.is_connected(_layout_start):
+		start_panel.resized.connect(_layout_start)
+	_layout_start()
 
-	var tw: Tween = create_tween().set_loops()
-	tw.tween_property(start_subtitle, "rotation_degrees", 2.0, 1.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(start_subtitle, "rotation_degrees", -2.0, 1.2).set_trans(Tween.TRANS_SINE)
+
+## Räknar om en rektangel i startbildens koordinater till skärmen (bilden fyller skärmen, "covered").
+func _start_rect(rect: Rect2) -> Rect2:
+	var panel_size: Vector2 = start_panel.size
+	if panel_size.x <= 0.0 or panel_size.y <= 0.0:
+		panel_size = get_viewport_rect().size
+	_start_scale = maxf(panel_size.x / START_IMAGE_SIZE.x, panel_size.y / START_IMAGE_SIZE.y)
+	var offset: Vector2 = (panel_size - START_IMAGE_SIZE * _start_scale) * 0.5
+	return Rect2(offset + rect.position * _start_scale, rect.size * _start_scale)
 
 
-func _build_start_title() -> void:
-	_clear_children(title_row)
-	var color_index: int = 0
-	for i in START_TITLE.length():
-		var ch: String = START_TITLE[i]
-		var slot: Control = Control.new()
-		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if ch == " ":
-			slot.custom_minimum_size = Vector2(46, 200)
-			title_row.add_child(slot)
-			continue
-		var letter: Label = Label.new()
-		letter.text = ch
-		letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if _title_font != null:
-			letter.add_theme_font_override("font", _title_font)
-		letter.add_theme_font_size_override("font_size", 172)
-		letter.add_theme_color_override("font_color", Color(str(TITLE_COLORS[color_index % TITLE_COLORS.size()])))
-		letter.add_theme_color_override("font_outline_color", Color.WHITE)
-		letter.add_theme_constant_override("outline_size", 30)
-		letter.add_theme_color_override("font_shadow_color", Color(0.05, 0.2, 0.45, 0.45))
-		letter.add_theme_constant_override("shadow_offset_x", 6)
-		letter.add_theme_constant_override("shadow_offset_y", 12)
-		color_index += 1
-		var measure_font: Font = _title_font if _title_font != null else ThemeDB.fallback_font
-		var width: float = measure_font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 172).x + 16.0
-		slot.custom_minimum_size = Vector2(width - 4.0, 200)
-		slot.add_child(letter)
-		letter.position = Vector2(0, -12)
-		letter.pivot_offset = Vector2(width * 0.5, 110)
-		title_row.add_child(slot)
-		# hoppande bokstäver i en våg
-		var tw: Tween = create_tween().set_loops()
-		tw.tween_interval(0.09 * i)
-		tw.tween_property(letter, "position:y", -42.0, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(letter, "position:y", -12.0, 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		tw.tween_interval(1.6 - 0.09 * i)
+func _layout_start() -> void:
+	var track: Rect2 = _start_rect(START_TRACK_RECT)
+	loading_bar.position = track.position
+	loading_bar.size = track.size
+	var btn: Rect2 = _start_rect(START_BUTTON_RECT)
+	play_button.position = btn.position
+	play_button.size = btn.size
+	play_button.pivot_offset = btn.size * 0.5
+	play_button.add_theme_font_size_override("font_size", int(100.0 * _start_scale))
+	if _bar_marker != null:
+		_bar_marker.add_theme_font_size_override("font_size", int(118.0 * _start_scale))
+		_bar_marker.pivot_offset = Vector2(70, 70) * _start_scale
+		_bar_marker.scale = Vector2(-1, 1)
 
 
 func _process(delta: float) -> void:
@@ -521,11 +485,11 @@ func _process(delta: float) -> void:
 	_loading_time += delta
 	var ratio: float = clampf(_loading_time / LOADING_TIME, 0.0, 1.0)
 	loading_bar.value = ratio * 100.0
-	var dots: int = int(_loading_time * 3.0) % 4
-	loading_label.text = "PO NGARKOHET" + ".".repeat(dots)
 	if _bar_marker != null:
 		var bar_width: float = loading_bar.size.x
-		_bar_marker.position = Vector2(clampf(bar_width * ratio - 50.0, -10.0, bar_width - 90.0), -18.0 + sin(_loading_time * 9.0) * 6.0)
+		var marker_x: float = loading_bar.position.x + bar_width * ratio - 90.0 * _start_scale
+		var marker_y: float = loading_bar.position.y - 62.0 * _start_scale + absf(sin(_loading_time * 10.0)) * -6.0 * _start_scale
+		_bar_marker.position = Vector2(maxf(marker_x, loading_bar.position.x - 40.0 * _start_scale), marker_y)
 	if ratio >= 1.0:
 		_on_loading_finished()
 
@@ -533,11 +497,11 @@ func _process(delta: float) -> void:
 func _on_loading_finished() -> void:
 	_loading_done = true
 	AudioManager.play_sfx("win")
-	loading_label.visible = false
 	loading_bar.visible = false
+	if _bar_marker != null:
+		_bar_marker.visible = false
 	play_button.visible = true
 	play_button.scale = Vector2.ZERO
-	play_button.pivot_offset = play_button.custom_minimum_size * 0.5
 	var tw: Tween = create_tween()
 	tw.tween_property(play_button, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var pulse: Tween = create_tween().set_loops()

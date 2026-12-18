@@ -549,68 +549,26 @@ texture = ExtResource("2_startbg")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="StartMargin" type="MarginContainer" parent="StartPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 150
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 64
-
-[node name="StartBox" type="VBoxContainer" parent="StartPanel/StartMargin"]
-layout_mode = 2
-theme_override_constants/separation = 22
-
-[node name="TitleRow" type="HBoxContainer" parent="StartPanel/StartMargin/StartBox"]
+[node name="LoadingBar" type="ProgressBar" parent="StartPanel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 200)
-layout_mode = 2
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="StartSubtitle" type="Label" parent="StartPanel/StartMargin/StartBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Udhëtimi i Shkronjave"
-horizontal_alignment = 1
-
-[node name="StartSpacer" type="Control" parent="StartPanel/StartMargin/StartBox"]
-layout_mode = 2
-size_flags_vertical = 3
+layout_mode = 0
+offset_left = 122.0
+offset_top = 1660.0
+offset_right = 958.0
+offset_bottom = 1722.0
 mouse_filter = 2
-
-[node name="LoadingLabel" type="Label" parent="StartPanel/StartMargin/StartBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "PO NGARKOHET..."
-horizontal_alignment = 1
-
-[node name="LoadingBar" type="ProgressBar" parent="StartPanel/StartMargin/StartBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
 show_percentage = false
 
-[node name="PlayButton" type="Button" parent="StartPanel/StartMargin/StartBox"]
+[node name="PlayButton" type="Button" parent="StartPanel"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(600, 170)
-layout_mode = 2
-size_flags_horizontal = 4
+layout_mode = 0
+offset_left = 210.0
+offset_top = 1520.0
+offset_right = 870.0
+offset_bottom = 1750.0
 focus_mode = 0
 text = "LUAJ  ▶"
-
-[node name="TipLabel" type="Label" parent="StartPanel/StartMargin/StartBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Mësojmë shkronjat dhe fjalët shqip duke luajtur!"
-horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="Toast" type="Label" parent="."]
 unique_name_in_owner = true

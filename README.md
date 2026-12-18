@@ -4,7 +4,7 @@ Ett lekfullt 2D-spel i Godot 4 (GDScript) för Android i stående läge (1080×1
 det albanska alfabetets 36 bokstäver. MVP:n innehåller två spelbara stationer (A–Ç och D–Ë) och sju
 låsta stationer ("Kommer snart") som täcker resten av alfabetet på kartan.
 
-Spelet startar med en start- och laddskärm ("ABC SHQIP" med studsande bokstäver, laddningsbar med ett bi och knappen **LUAJ**). Därefter visas reskartan.
+Spelet startar med en start- och laddskärm (illustration med "ABC SHQIP", en riktig laddningsbar med tåg och knappen **LUAJ**). Därefter visas reskartan.
 
 Varje station har tre moment:
 
@@ -32,8 +32,6 @@ res://
 ├── fonts/
 │   ├── NotoColorEmoji.ttf     # emoji-ikoner som fungerar på alla telefoner (OFL)
 │   └── Fredoka-Bold.ttf       # rubriktypsnitt på startskärmen (OFL)
-├── tools/
-│   └── make_art.py            # genererar appikon + startskärmsbild (Python + skia-python)
 ├── audio/
 │   ├── letters/  words/  sfx/ # lägg röstinspelningar här (se audio/README.md)
 └── images/
@@ -108,14 +106,9 @@ Main (Control, full rect, script main.gd)
 │           └── MapScroll (ScrollContainer, size_flags_v 3, horisontell scroll av)
 │               └── %StationList (VBoxContainer, size_flags_h 3) – stationskort 820×220 i sicksack, skapas i kod
 ├── %StartPanel (Control, full rect – ligger överst vid start)
-│   ├── StartBg (TextureRect, start_bg.png, Keep Aspect Covered)
-│   └── StartMargin → StartBox (VBoxContainer)
-│       ├── %TitleRow (HBoxContainer) – "ABC SHQIP", en studsande Label per bokstav (skapas i kod)
-│       ├── %StartSubtitle (Label i vit banner) "Udhëtimi i Shkronjave"
-│       ├── StartSpacer (size_flags_v 3)
-│       ├── %LoadingLabel "PO NGARKOHET..."   %LoadingBar (ProgressBar + 🐝-markör)
-│       ├── %PlayButton "LUAJ ▶" (visas när laddningen är klar)
-│       └── %TipLabel "Mësojmë shkronjat dhe fjalët shqip duke luajtur!"
+│   ├── StartBg (TextureRect, start_bg.png, Keep Aspect Covered) – rubrik, banner och tips är inritade i bilden
+│   ├── %LoadingBar (ProgressBar, placeras i kod över bildens spår, START_TRACK_RECT) + 🚂-markör
+│   └── %PlayButton "LUAJ ▶" (placeras i kod, START_BUTTON_RECT; visas när laddningen är klar)
 ├── %ResultOverlay (Control, full rect, dold)
 │   ├── Dim (ColorRect, full rect, svart 72 %, fångar klick)
 │   └── ResultCenter (CenterContainer, full rect)
