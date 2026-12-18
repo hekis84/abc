@@ -206,6 +206,7 @@ Main startar spelet i `%GameLayer` efter Bygg ordet (`_start_mini_game()` i `mai
 - **Përsërit** – fel registreras per bokstav; knappen på kartan startar en repetitionsrunda med de svåraste (max 6).
 - **📒 Albumi** – klistermärken: varje klarad station ger sina fyra ord.
 - **🐻 Garderoba e Arushës** – köp hattar, glasögon, halsduk m.m. för stjärnor; Arusha bär dem på kartan och i minispelen (`scripts/arusha_avatar.gd`).
+- **🎨 Libri i ngjyrave** – ritbok med 36 sidor (bokstav + bild + ord). Tryck på en yta för att fylla den; en sida som är minst 80 % färglagd ger +2 ⭐. Sidorna genereras med `tools/make_coloring_pages.py` (linjer + etikettkarta i `images/coloring/`, `data/coloring_pages.json`); fyllningen sker i `shaders/coloring.gdshader`.
 - **🎓 Diplomë** – när alla 36 bokstäver är klara: diplom med barnets namn som kan sparas som bild.
 
 Stationsflöde: Zbulo › Shkruaj › Gjej › Çifto › Ndërto › Lojë.

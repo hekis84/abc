@@ -23,6 +23,7 @@ const SCREENS: Dictionary = {
 	"album": "res://scripts/screens/album_screen.gd",
 	"wardrobe": "res://scripts/screens/wardrobe_screen.gd",
 	"diploma": "res://scripts/screens/diploma_screen.gd",
+	"coloring": "res://scripts/screens/coloring_screen.gd",
 }
 const MINI_GAME_SCENES: Dictionary = {
 	"catch": "res://scenes/CatchGame.tscn",
@@ -1563,6 +1564,7 @@ func _refresh_dock() -> void:
 	_clear_children(_dock)
 	_dock_button("📒", "Albumi", Color("ff70a6"), "album")
 	_dock_button("🐻", "Arusha", Color("f4a261"), "wardrobe")
+	_dock_button("🎨", "Ngjyros", Color("ff8fab"), "coloring")
 	var weak: int = LevelManager.weak_letters(6).size()
 	if weak > 0:
 		_dock_button("🔁", "Përsërit", Color("9d4edd"), "review", weak)

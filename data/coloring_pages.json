@@ -1,0 +1,296 @@
+{
+ "size": [
+  900,
+  1100
+ ],
+ "pages": [
+  {
+   "letter": "A",
+   "word": "Ari",
+   "station": 0,
+   "regions": 15,
+   "lines": "res://images/coloring/a_lines.png",
+   "labels": "res://images/coloring/a_labels.png"
+  },
+  {
+   "letter": "B",
+   "word": "Bletë",
+   "station": 0,
+   "regions": 32,
+   "lines": "res://images/coloring/b_lines.png",
+   "labels": "res://images/coloring/b_labels.png"
+  },
+  {
+   "letter": "C",
+   "word": "Cjap",
+   "station": 0,
+   "regions": 18,
+   "lines": "res://images/coloring/c_lines.png",
+   "labels": "res://images/coloring/c_labels.png"
+  },
+  {
+   "letter": "Ç",
+   "word": "Çelës",
+   "station": 0,
+   "regions": 17,
+   "lines": "res://images/coloring/c_cedilla_lines.png",
+   "labels": "res://images/coloring/c_cedilla_labels.png"
+  },
+  {
+   "letter": "D",
+   "word": "Det",
+   "station": 1,
+   "regions": 15,
+   "lines": "res://images/coloring/d_lines.png",
+   "labels": "res://images/coloring/d_labels.png"
+  },
+  {
+   "letter": "Dh",
+   "word": "Dhëmb",
+   "station": 1,
+   "regions": 17,
+   "lines": "res://images/coloring/dh_lines.png",
+   "labels": "res://images/coloring/dh_labels.png"
+  },
+  {
+   "letter": "E",
+   "word": "Elefant",
+   "station": 1,
+   "regions": 22,
+   "lines": "res://images/coloring/e_lines.png",
+   "labels": "res://images/coloring/e_labels.png"
+  },
+  {
+   "letter": "Ë",
+   "word": "Ëmbëlsirë",
+   "station": 1,
+   "regions": 38,
+   "lines": "res://images/coloring/e_umlaut_lines.png",
+   "labels": "res://images/coloring/e_umlaut_labels.png"
+  },
+  {
+   "letter": "F",
+   "word": "Flutur",
+   "station": 2,
+   "regions": 34,
+   "lines": "res://images/coloring/f_lines.png",
+   "labels": "res://images/coloring/f_labels.png"
+  },
+  {
+   "letter": "G",
+   "word": "Guri",
+   "station": 2,
+   "regions": 27,
+   "lines": "res://images/coloring/g_lines.png",
+   "labels": "res://images/coloring/g_labels.png"
+  },
+  {
+   "letter": "Gj",
+   "word": "Gjeli",
+   "station": 2,
+   "regions": 25,
+   "lines": "res://images/coloring/gj_lines.png",
+   "labels": "res://images/coloring/gj_labels.png"
+  },
+  {
+   "letter": "H",
+   "word": "Hëna",
+   "station": 2,
+   "regions": 11,
+   "lines": "res://images/coloring/h_lines.png",
+   "labels": "res://images/coloring/h_labels.png"
+  },
+  {
+   "letter": "I",
+   "word": "Iriqi",
+   "station": 3,
+   "regions": 40,
+   "lines": "res://images/coloring/i_lines.png",
+   "labels": "res://images/coloring/i_labels.png"
+  },
+  {
+   "letter": "J",
+   "word": "Jastëk",
+   "station": 3,
+   "regions": 21,
+   "lines": "res://images/coloring/j_lines.png",
+   "labels": "res://images/coloring/j_labels.png"
+  },
+  {
+   "letter": "K",
+   "word": "Kalë",
+   "station": 3,
+   "regions": 18,
+   "lines": "res://images/coloring/k_lines.png",
+   "labels": "res://images/coloring/k_labels.png"
+  },
+  {
+   "letter": "L",
+   "word": "Lule",
+   "station": 3,
+   "regions": 23,
+   "lines": "res://images/coloring/l_lines.png",
+   "labels": "res://images/coloring/l_labels.png"
+  },
+  {
+   "letter": "Ll",
+   "word": "Llambë",
+   "station": 4,
+   "regions": 29,
+   "lines": "res://images/coloring/ll_lines.png",
+   "labels": "res://images/coloring/ll_labels.png"
+  },
+  {
+   "letter": "M",
+   "word": "Mollë",
+   "station": 4,
+   "regions": 17,
+   "lines": "res://images/coloring/m_lines.png",
+   "labels": "res://images/coloring/m_labels.png"
+  },
+  {
+   "letter": "N",
+   "word": "Nënë",
+   "station": 4,
+   "regions": 22,
+   "lines": "res://images/coloring/n_lines.png",
+   "labels": "res://images/coloring/n_labels.png"
+  },
+  {
+   "letter": "Nj",
+   "word": "Njeri",
+   "station": 4,
+   "regions": 24,
+   "lines": "res://images/coloring/nj_lines.png",
+   "labels": "res://images/coloring/nj_labels.png"
+  },
+  {
+   "letter": "O",
+   "word": "Orë",
+   "station": 5,
+   "regions": 35,
+   "lines": "res://images/coloring/o_lines.png",
+   "labels": "res://images/coloring/o_labels.png"
+  },
+  {
+   "letter": "P",
+   "word": "Peshk",
+   "station": 5,
+   "regions": 18,
+   "lines": "res://images/coloring/p_lines.png",
+   "labels": "res://images/coloring/p_labels.png"
+  },
+  {
+   "letter": "Q",
+   "word": "Qen",
+   "station": 5,
+   "regions": 14,
+   "lines": "res://images/coloring/q_lines.png",
+   "labels": "res://images/coloring/q_labels.png"
+  },
+  {
+   "letter": "R",
+   "word": "Re",
+   "station": 5,
+   "regions": 8,
+   "lines": "res://images/coloring/r_lines.png",
+   "labels": "res://images/coloring/r_labels.png"
+  },
+  {
+   "letter": "Rr",
+   "word": "Rrëqebull",
+   "station": 6,
+   "regions": 28,
+   "lines": "res://images/coloring/rr_lines.png",
+   "labels": "res://images/coloring/rr_labels.png"
+  },
+  {
+   "letter": "S",
+   "word": "Sy",
+   "station": 6,
+   "regions": 13,
+   "lines": "res://images/coloring/s_lines.png",
+   "labels": "res://images/coloring/s_labels.png"
+  },
+  {
+   "letter": "Sh",
+   "word": "Shqiponjë",
+   "station": 6,
+   "regions": 25,
+   "lines": "res://images/coloring/sh_lines.png",
+   "labels": "res://images/coloring/sh_labels.png"
+  },
+  {
+   "letter": "T",
+   "word": "Tren",
+   "station": 6,
+   "regions": 49,
+   "lines": "res://images/coloring/t_lines.png",
+   "labels": "res://images/coloring/t_labels.png"
+  },
+  {
+   "letter": "Th",
+   "word": "Thikë",
+   "station": 7,
+   "regions": 18,
+   "lines": "res://images/coloring/th_lines.png",
+   "labels": "res://images/coloring/th_labels.png"
+  },
+  {
+   "letter": "U",
+   "word": "Ujë",
+   "station": 7,
+   "regions": 11,
+   "lines": "res://images/coloring/u_lines.png",
+   "labels": "res://images/coloring/u_labels.png"
+  },
+  {
+   "letter": "V",
+   "word": "Vezë",
+   "station": 7,
+   "regions": 15,
+   "lines": "res://images/coloring/v_lines.png",
+   "labels": "res://images/coloring/v_labels.png"
+  },
+  {
+   "letter": "X",
+   "word": "Xixëllonjë",
+   "station": 7,
+   "regions": 27,
+   "lines": "res://images/coloring/x_lines.png",
+   "labels": "res://images/coloring/x_labels.png"
+  },
+  {
+   "letter": "Xh",
+   "word": "Xhaketë",
+   "station": 8,
+   "regions": 38,
+   "lines": "res://images/coloring/xh_lines.png",
+   "labels": "res://images/coloring/xh_labels.png"
+  },
+  {
+   "letter": "Y",
+   "word": "Yll",
+   "station": 8,
+   "regions": 9,
+   "lines": "res://images/coloring/y_lines.png",
+   "labels": "res://images/coloring/y_labels.png"
+  },
+  {
+   "letter": "Z",
+   "word": "Zog",
+   "station": 8,
+   "regions": 12,
+   "lines": "res://images/coloring/z_lines.png",
+   "labels": "res://images/coloring/z_labels.png"
+  },
+  {
+   "letter": "Zh",
+   "word": "Zhabë",
+   "station": 8,
+   "regions": 20,
+   "lines": "res://images/coloring/zh_lines.png",
+   "labels": "res://images/coloring/zh_labels.png"
+  }
+ ]
+}
