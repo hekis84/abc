@@ -10,13 +10,16 @@ config_version=5
 
 [application]
 
-config/name="Udhëtimi i ABC-së"
+config/name="ABC Shqip"
 config/description="Lekfull resa genom det albanska alfabetet (36 bokstäver)."
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/quit_on_go_back=false
-boot_splash/bg_color=Color(1, 0.956863, 0.878431, 1)
-config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.270588, 0.721569, 1, 1)
+boot_splash/image="res://images/start_bg.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
+config/icon="res://icon.png"
 
 [audio]
 
