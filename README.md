@@ -198,3 +198,15 @@ Nollställa framsteg under test: radera `user://progress.json` (Project → Open
 Scenerna är `scenes/CatchGame.tscn`, `SliceGame.tscn` och `ArushaGame.tscn`. Skripten ärver `scripts/minigame_base.gd`
 (`MiniGameBase`), som sköter regler, rubrik, framsteg och slutskärm och skickar `game_finished(stars, score)`.
 Main startar spelet i `%GameLayer` efter Bygg ordet (`_start_mini_game()` i `main.gd`).
+
+## Fler funktioner (0.11)
+
+- **Shkruaj** – efter Upptäck spårar barnet två av stationens bokstäver med fingret (mallar och kontrollpunkter i `images/trace/` och `data/trace_points.json`). Klart vid ~80 % täckning.
+- **Çifto** – para ihop stor och liten bokstav (A – a, Dh – dh).
+- **Përsërit** – fel registreras per bokstav; knappen på kartan startar en repetitionsrunda med de svåraste (max 6).
+- **📒 Albumi** – klistermärken: varje klarad station ger sina fyra ord.
+- **🐻 Garderoba e Arushës** – köp hattar, glasögon, halsduk m.m. för stjärnor; Arusha bär dem på kartan och i minispelen (`scripts/arusha_avatar.gd`).
+- **🎙 Zëri** – spela in egna röster för alla bokstäver och ord direkt i appen (håll inne knappen). Sparas i `user://voices/` och används före allt annat. Kräver mikrofonbehörighet (`permissions/record_audio`).
+- **🎓 Diplomë** – när alla 36 bokstäver är klara: diplom med barnets namn som kan sparas som bild.
+
+Stationsflöde: Zbulo › Shkruaj › Gjej › Çifto › Ndërto › Lojë.

@@ -18,6 +18,12 @@ var station_stars: Dictionary = {}
 var learned_letters: Array[String] = []
 var collected_stars: int = 0
 var muted: bool = false
+## Fel per bokstav, används för repetition ("Përsërit").
+var letter_errors: Dictionary = {}
+## Arushas garderob: köpta saker och vad hon har på sig (slot -> id).
+var owned_items: Array[String] = []
+var equipped: Dictionary = {}
+var child_name: String = ""
 
 
 func _ready() -> void:
@@ -233,6 +239,90 @@ func get_distractor_tiles(station_index: int, exclude: Array[String], count: int
 
 # ---------- Framsteg ----------
 
+func all_letters() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in stations.size():
+		for entry in get_letters(i):
+			var e: Dictionary = entry.duplicate()
+			e["station"] = i
+			out.append(e)
+	return out
+
+
+func find_letter(letter: String) -> Dictionary:
+	for e in all_letters():
+		if str(e["letter"]) == letter:
+			return e
+	return {}
+
+
+func add_letter_error(letter: String) -> void:
+	letter_errors[letter] = int(letter_errors.get(letter, 0)) + 1
+	save_progress()
+
+
+func reduce_letter_error(letter: String) -> void:
+	var n: int = int(letter_errors.get(letter, 0)) - 1
+	if n <= 0:
+		letter_errors.erase(letter)
+	else:
+		letter_errors[letter] = n
+	save_progress()
+	progress_changed.emit()
+
+
+## Bokstäver att repetera, flest fel först.
+func weak_letters(limit: int = 6) -> Array[String]:
+	var keys: Array = letter_errors.keys()
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(letter_errors[a]) > int(letter_errors[b]))
+	var out: Array[String] = []
+	for k in keys:
+		if out.size() >= limit:
+			break
+		if int(letter_errors[k]) > 0 and not find_letter(str(k)).is_empty():
+			out.append(str(k))
+	return out
+
+
+func is_journey_complete() -> bool:
+	for i in stations.size():
+		if get_station_stars(i) == 0:
+			return false
+	return not stations.is_empty()
+
+
+func spend_stars(amount: int) -> bool:
+	if collected_stars < amount:
+		return false
+	collected_stars -= amount
+	save_progress()
+	progress_changed.emit()
+	return true
+
+
+func buy_item(id: String, price: int) -> bool:
+	if owned_items.has(id):
+		return true
+	if not spend_stars(price):
+		return false
+	owned_items.append(id)
+	save_progress()
+	return true
+
+
+func equip(slot: String, id: String) -> void:
+	if id == "" or equipped.get(slot, "") == id:
+		equipped.erase(slot)
+	else:
+		equipped[slot] = id
+	save_progress()
+	progress_changed.emit()
+
+
+func set_child_name(value: String) -> void:
+	child_name = value.strip_edges()
+	save_progress()
+
 func mark_letter_learned(letter: String) -> void:
 	if learned_letters.has(letter):
 		return
@@ -270,6 +360,9 @@ func reset_progress() -> void:
 	station_stars.clear()
 	learned_letters.clear()
 	collected_stars = 0
+	letter_errors.clear()
+	owned_items.clear()
+	equipped.clear()
 	save_progress()
 	progress_changed.emit()
 
@@ -280,6 +373,10 @@ func save_progress() -> void:
 		"learned_letters": learned_letters,
 		"collected_stars": collected_stars,
 		"muted": muted,
+		"letter_errors": letter_errors,
+		"owned_items": owned_items,
+		"equipped": equipped,
+		"child_name": child_name,
 	}
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -312,3 +409,16 @@ func load_progress() -> void:
 				learned_letters.append(text)
 	collected_stars = int(data.get("collected_stars", 0))
 	muted = bool(data.get("muted", false))
+	var raw_errors: Variant = data.get("letter_errors", {})
+	if typeof(raw_errors) == TYPE_DICTIONARY:
+		for k in raw_errors:
+			letter_errors[str(k)] = int(raw_errors[k])
+	var raw_owned: Variant = data.get("owned_items", [])
+	if typeof(raw_owned) == TYPE_ARRAY:
+		for item in raw_owned:
+			owned_items.append(str(item))
+	var raw_eq: Variant = data.get("equipped", {})
+	if typeof(raw_eq) == TYPE_DICTIONARY:
+		for k in raw_eq:
+			equipped[str(k)] = str(raw_eq[k])
+	child_name = str(data.get("child_name", ""))

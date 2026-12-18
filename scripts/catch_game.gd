@@ -21,6 +21,7 @@ func _begin() -> void:
 	_make_background(Color("7fd0ff"), Color("c9f5b8"))
 	await get_tree().process_frame
 	_target_x = size.x * 0.5
+	ArushaAvatar.dress($Basket/Bear, LevelManager.equipped)
 	_playing = true
 
 

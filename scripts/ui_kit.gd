@@ -1,0 +1,92 @@
+class_name UiKit
+extends RefCounted
+## Små gemensamma hjälpfunktioner för utseendet i de nya vyerna.
+
+const TITLE_FONT_PATH: String = "res://fonts/Fredoka-Bold.ttf"
+const EMOJI_FONT_PATH: String = "res://fonts/NotoColorEmoji.ttf"
+const TEXT: Color = Color("1d2b3a")
+const RED: Color = Color("e63946")
+const GREEN: Color = Color("2b9348")
+const YELLOW: Color = Color("ffbe0b")
+const BLUE: Color = Color("3a86ff")
+
+static var _title_font: Font
+
+
+static func title_font() -> Font:
+	if _title_font == null and ResourceLoader.exists(TITLE_FONT_PATH):
+		var v: FontVariation = FontVariation.new()
+		v.base_font = load(TITLE_FONT_PATH) as Font
+		if ResourceLoader.exists(EMOJI_FONT_PATH):
+			v.fallbacks = [load(EMOJI_FONT_PATH) as Font]
+		_title_font = v
+	return _title_font
+
+
+static func flat(color: Color, radius: int, border_bottom: int = 0, border_color: Color = Color.TRANSPARENT, margin: float = 12.0) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(margin)
+	sb.anti_aliasing = true
+	if border_bottom > 0:
+		sb.border_width_bottom = border_bottom
+		sb.border_color = border_color
+	return sb
+
+
+static func label(text: String, font_size: int, color: Color = TEXT, outline: Color = Color.TRANSPARENT, outline_size: int = 0) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	if outline_size > 0:
+		l.add_theme_color_override("font_outline_color", outline)
+		l.add_theme_constant_override("outline_size", outline_size)
+	var f: Font = title_font()
+	if f != null:
+		l.add_theme_font_override("font", f)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+static func button(text: String, bg: Color, fg: Color, font_size: int, min_size: Vector2) -> Button:
+	var b: Button = Button.new()
+	b.text = text
+	b.custom_minimum_size = min_size
+	b.focus_mode = Control.FOCUS_NONE
+	var normal: StyleBoxFlat = flat(bg, 34, 10, bg.darkened(0.28), 16.0)
+	var pressed: StyleBoxFlat = flat(bg.darkened(0.1), 34, 3, bg.darkened(0.28), 16.0)
+	pressed.content_margin_top = 23.0
+	var disabled: StyleBoxFlat = flat(bg.lerp(Color("c9d1dc"), 0.65), 34, 10, Color("aab3bf"), 16.0)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", normal)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
+	b.add_theme_stylebox_override("disabled", disabled)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, fg)
+	b.add_theme_color_override("font_disabled_color", fg.lerp(Color("7a8794"), 0.6))
+	b.add_theme_font_size_override("font_size", font_size)
+	var f: Font = title_font()
+	if f != null:
+		b.add_theme_font_override("font", f)
+	return b
+
+
+static func pop(ctrl: Control, amount: float = 1.25) -> void:
+	ctrl.pivot_offset = ctrl.size * 0.5
+	var tw: Tween = ctrl.create_tween()
+	tw.tween_property(ctrl, "scale", Vector2(amount, amount), 0.1)
+	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+static func shake(ctrl: Control) -> void:
+	var origin: float = ctrl.position.x
+	var tw: Tween = ctrl.create_tween()
+	for i in 4:
+		tw.tween_property(ctrl, "position:x", origin + (14.0 if i % 2 == 0 else -14.0), 0.04)
+	tw.tween_property(ctrl, "position:x", origin, 0.04)

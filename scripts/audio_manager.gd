@@ -13,6 +13,9 @@ const SFX_EXTENSIONS: Array = ["ogg", "wav", "mp3"]
 const SFX_POOL_SIZE: int = 4
 const MIX_RATE: int = 22050
 const TTS_LANGUAGE: String = "sq"
+## Egna inspelningar (gjorda i appen under 🎙 Zëri) sparas här och går före allt annat.
+const VOICE_DIR: String = "user://voices/"
+const RECORD_BUS: String = "Record"
 
 ## Varje ljud: lista av toner [startfrekvens, slutfrekvens, längd i sekunder]
 const SFX_DEFINITIONS: Dictionary = {
@@ -34,6 +37,8 @@ var _sfx_cache: Dictionary = {}
 var _voice_token: int = 0
 var _tts_voice_id: String = ""
 var _tts_started_at: float = -1.0
+var _rec_effect: AudioEffectRecord
+var _mic_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -47,6 +52,77 @@ func _ready() -> void:
 	_voice_player.bus = "Master"
 	add_child(_voice_player)
 	_find_tts_voice()
+	_setup_recording()
+
+
+# ---------------------------------------------------------------- inspelning
+
+func _setup_recording() -> void:
+	if AudioServer.get_bus_index(RECORD_BUS) == -1:
+		AudioServer.add_bus()
+		var idx: int = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, RECORD_BUS)
+		AudioServer.set_bus_volume_db(idx, -80.0)
+		AudioServer.add_bus_effect(idx, AudioEffectRecord.new())
+	var bus: int = AudioServer.get_bus_index(RECORD_BUS)
+	_rec_effect = AudioServer.get_bus_effect(bus, 0) as AudioEffectRecord
+	_mic_player = AudioStreamPlayer.new()
+	_mic_player.stream = AudioStreamMicrophone.new()
+	_mic_player.bus = RECORD_BUS
+	add_child(_mic_player)
+
+
+func request_mic_permission() -> void:
+	if OS.get_name() == "Android" and not OS.get_granted_permissions().has("android.permission.RECORD_AUDIO"):
+		OS.request_permission("android.permission.RECORD_AUDIO")
+
+
+func user_voice_path(res_path: String) -> String:
+	return VOICE_DIR + res_path.get_file().get_basename() + ".res"
+
+
+func has_user_voice(res_path: String) -> bool:
+	return res_path != "" and FileAccess.file_exists(user_voice_path(res_path))
+
+
+func start_recording() -> void:
+	stop_voice()
+	if _rec_effect == null:
+		return
+	_mic_player.play()
+	_rec_effect.set_recording_active(true)
+
+
+## Stoppar och sparar inspelningen för en röstfil. Returnerar true om något spelades in.
+func stop_recording(res_path: String) -> bool:
+	if _rec_effect == null or not _rec_effect.is_recording_active():
+		return false
+	_rec_effect.set_recording_active(false)
+	_mic_player.stop()
+	var wav: AudioStreamWAV = _rec_effect.get_recording()
+	if wav == null:
+		return false
+	var channels: int = 2 if wav.stereo else 1
+	var seconds: float = float(wav.data.size()) / float(2 * channels * maxi(wav.mix_rate, 1))
+	if seconds < 0.4 or _peak(wav.data) < 600:
+		return false
+	DirAccess.make_dir_recursive_absolute(VOICE_DIR)
+	return ResourceSaver.save(wav, user_voice_path(res_path)) == OK
+
+
+## Högsta amplitud (16-bitars PCM), för att inte spara tysta inspelningar.
+func _peak(data: PackedByteArray) -> int:
+	var peak: int = 0
+	var i: int = 0
+	while i + 1 < data.size():
+		peak = maxi(peak, absi(data.decode_s16(i)))
+		i += 64
+	return peak
+
+
+func delete_user_voice(res_path: String) -> void:
+	if has_user_voice(res_path):
+		DirAccess.remove_absolute(user_voice_path(res_path))
 
 
 func set_muted(value: bool) -> void:
@@ -112,6 +188,12 @@ func has_tts_voice() -> bool:
 func _start_voice(path: String, fallback_text: String) -> bool:
 	if muted:
 		return false
+	if has_user_voice(path):
+		var own: Resource = ResourceLoader.load(user_voice_path(path), "", ResourceLoader.CACHE_MODE_IGNORE)
+		if own is AudioStream:
+			_voice_player.stream = own as AudioStream
+			_voice_player.play()
+			return true
 	if path != "" and ResourceLoader.exists(path):
 		var resource: Resource = load(path)
 		if resource is AudioStream:

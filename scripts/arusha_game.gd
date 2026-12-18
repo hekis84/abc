@@ -40,6 +40,7 @@ func _begin() -> void:
 	while _highest_y > -size.y:
 		_spawn_row()
 	_vel.y = JUMP_VELOCITY
+	ArushaAvatar.dress(arusha, LevelManager.equipped)
 	_playing = true
 
 

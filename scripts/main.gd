@@ -16,7 +16,15 @@ const COLOR_MUTED_TEXT: Color = Color("5c6b7a")
 const COLOR_CARD: Color = Color("ffffff")
 const COLOR_TILE: Color = Color("ffd6a5")
 const COLOR_LOCKED: Color = Color("c9d1dc")
-const STEP_NAMES: Array = ["Zbulo", "Gjej", "Ndërto", "Lojë"]
+const STEP_NAMES: Array = ["Zbulo", "Shkruaj", "Gjej", "Çifto", "Ndërto", "Lojë"]
+const TraceBoard = preload("res://scripts/trace_board.gd")
+const PairBoard = preload("res://scripts/pair_board.gd")
+const SCREENS: Dictionary = {
+	"album": "res://scripts/screens/album_screen.gd",
+	"wardrobe": "res://scripts/screens/wardrobe_screen.gd",
+	"recorder": "res://scripts/screens/recorder_screen.gd",
+	"diploma": "res://scripts/screens/diploma_screen.gd",
+}
 const MINI_GAME_SCENES: Dictionary = {
 	"catch": "res://scenes/CatchGame.tscn",
 	"slice": "res://scenes/SliceGame.tscn",
@@ -143,6 +151,9 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _open_screen != null and is_instance_valid(_open_screen):
+			_open_screen.call("close")
+			return
 		if current_screen == Screen.MAP or current_screen == Screen.START:
 			get_tree().quit()
 		else:
@@ -352,19 +363,16 @@ func _update_hud(animate: bool) -> void:
 
 
 func _update_step(step: int) -> void:
-	var parts: PackedStringArray = PackedStringArray()
+	var dots: PackedStringArray = PackedStringArray()
 	for i in STEP_NAMES.size():
-		var step_name: String = str(STEP_NAMES[i])
-		if i == step:
-			parts.append("[color=#%s][b]%d. %s[/b][/color]" % [COLOR_ACCENT.to_html(false), i + 1, step_name])
-		elif i < step:
-			parts.append("[color=#%s]✔ %s[/color]" % [COLOR_GOOD_TEXT.to_html(false), step_name])
-		else:
-			parts.append("[color=#%s]%d. %s[/color]" % [COLOR_MUTED_TEXT.to_html(false), i + 1, step_name])
-	step_label.text = "[center]%s[/center]" % "   ›   ".join(parts)
+		var c: Color = COLOR_GOOD_TEXT if i < step else (COLOR_ACCENT if i == step else Color("b8c2cc"))
+		dots.append("[color=#%s]%s[/color]" % [c.to_html(false), "●" if i <= step else "○"])
+	step_label.text = "[center]%s     [color=#%s][b]%d/%d · %s[/b][/color][/center]" % [
+		" ".join(dots), COLOR_ACCENT.to_html(false), step + 1, STEP_NAMES.size(), str(STEP_NAMES[step])]
 
 
 func _switch_panel(target: Control) -> void:
+	_free_board()
 	var panels: Array[Control] = [discover_panel, quiz_panel, build_panel]
 	for panel in panels:
 		if panel != target:
@@ -385,6 +393,8 @@ func _on_map_button_pressed() -> void:
 func _go_to_map(play_sound: bool = true) -> void:
 	_session_id += 1
 	current_screen = Screen.MAP
+	_review_mode = false
+	_free_board()
 	AudioManager.stop_voice()
 	_clear_children(game_layer)
 	result_overlay.visible = false
@@ -417,7 +427,7 @@ func _on_voice_missing(path: String) -> void:
 	if path == "" or not _missing_voice_paths.is_empty():
 		return
 	_missing_voice_paths[path] = true
-	_show_toast("🎙 Regjistrimet e zërit do të shtohen së shpejti.")
+	_show_toast("🎙 Regjistro zërat te «Zëri» në hartë!")
 
 
 func _show_toast(text: String) -> void:
@@ -570,7 +580,7 @@ func _refresh_map(celebrate_from: int = -1) -> void:
 	var shown_current: int = celebrate_from if celebrate else current
 	var width: float = maxf(station_list.size.x, get_viewport_rect().size.x)
 	var path: Control = MapPath.new()
-	path.custom_minimum_size = Vector2(width, MAP_TOP + MAP_STEP * float(count - 1) + 330.0)
+	path.custom_minimum_size = Vector2(width, MAP_TOP + MAP_STEP * float(count - 1) + 560.0)
 	path.mouse_filter = Control.MOUSE_FILTER_PASS
 	var points: PackedVector2Array = PackedVector2Array()
 	for i in count:
@@ -585,6 +595,7 @@ func _refresh_map(celebrate_from: int = -1) -> void:
 		_add_station_stop(path, i, points[i], i == shown_current and not celebrate, force_locked)
 	_add_arusha_marker(path, points[shown_current])
 	_scroll_map_to.call_deferred(points[shown_current].y)
+	_refresh_dock()
 	if celebrate:
 		_play_unlock.call_deferred(path, celebrate_from, celebrate_from + 1)
 
@@ -900,6 +911,7 @@ func _add_arusha_marker(parent: Control, center: Vector2) -> void:
 	var on_right: bool = center.x < parent.custom_minimum_size.x * 0.5
 	bear.position = Vector2(center.x + (STOP_RADIUS + 10.0 if on_right else -STOP_RADIUS - 160.0), center.y - 40.0)
 	parent.add_child(bear)
+	ArushaAvatar.dress(bear, LevelManager.equipped)
 	_arusha_marker = bear
 	var tw: Tween = bear.create_tween().set_loops()
 	bear.set_meta("bob", tw)
@@ -1052,7 +1064,7 @@ func _on_discover_next() -> void:
 	if discover_index < station_letters.size():
 		_show_discover_letter()
 	else:
-		_start_quiz()
+		_start_trace()
 
 
 # ---------- Moment 2: Hitta rätt ord ----------
@@ -1062,7 +1074,7 @@ func _start_quiz() -> void:
 	quiz_queue.assign(station_letters)
 	quiz_queue.shuffle()
 	quiz_index = 0
-	_update_step(1)
+	_update_step(2)
 	_show_quiz_question()
 
 
@@ -1076,7 +1088,8 @@ func _show_quiz_question() -> void:
 	quiz_feedback.text = "Prek figurën e duhur!"
 	quiz_feedback.add_theme_color_override("font_color", COLOR_TEXT)
 	_clear_children(options_grid)
-	var options: Array[Dictionary] = LevelManager.get_quiz_options(station_index, target, 4)
+	var options_station: int = int(target.get("station", station_index))
+	var options: Array[Dictionary] = LevelManager.get_quiz_options(options_station, target, 4)
 	for i in options.size():
 		var option: Dictionary = options[i]
 		var btn: Button = _make_option_button(option)
@@ -1135,6 +1148,8 @@ func _on_option_pressed(btn: Button, option: Dictionary, target: Dictionary) -> 
 		_paint_button(btn, COLOR_GOOD)
 		_bounce(btn, 1.08)
 		AudioManager.play_sfx("correct")
+		if _review_mode and quiz_first_try:
+			LevelManager.reduce_letter_error(str(target["letter"]))
 		if quiz_first_try:
 			score += 100
 			LevelManager.add_collected_stars(1)
@@ -1151,11 +1166,14 @@ func _on_option_pressed(btn: Button, option: Dictionary, target: Dictionary) -> 
 		quiz_index += 1
 		if quiz_index < quiz_queue.size():
 			_show_quiz_question()
+		elif _review_mode:
+			_finish_review()
 		else:
-			_start_build()
+			_start_pairs()
 	else:
 		quiz_first_try = false
 		mistakes += 1
+		LevelManager.add_letter_error(str(target["letter"]))
 		_paint_button(btn, COLOR_BAD)
 		btn.disabled = true
 		_shake(btn)
@@ -1180,7 +1198,7 @@ func _start_build() -> void:
 		return
 	current_screen = Screen.BUILD
 	build_index = 0
-	_update_step(2)
+	_update_step(4)
 	_show_build_word()
 
 
@@ -1292,6 +1310,159 @@ func _on_build_listen_pressed() -> void:
 	AudioManager.play_voice(str(word["audio_word_path"]), str(word["word_al"]))
 
 
+# ---------- Moment: Shkruaj (skriv bokstaven) och Çifto (stor/liten) ----------
+
+var _current_board: Control
+var _review_mode: bool = false
+
+
+func _show_board(board: Control) -> void:
+	_free_board()
+	for panel in [discover_panel, quiz_panel, build_panel]:
+		(panel as Control).visible = false
+	_current_board = board
+	%Content.add_child(board)
+	board.modulate.a = 0.0
+	board.create_tween().tween_property(board, "modulate:a", 1.0, 0.3)
+
+
+func _free_board() -> void:
+	if _current_board != null and is_instance_valid(_current_board):
+		_current_board.queue_free()
+	_current_board = null
+
+
+func _start_trace() -> void:
+	current_screen = Screen.DISCOVER
+	_update_step(1)
+	var picks: Array[Dictionary] = []
+	picks.assign(station_letters)
+	picks.shuffle()
+	picks.resize(mini(2, picks.size()))
+	var board: VBoxContainer = TraceBoard.new()
+	_show_board(board)
+	var station: Dictionary = LevelManager.get_station(station_index)
+	board.call("setup", picks, station.get("color", COLOR_PRIMARY))
+	var session: int = _session_id
+	board.connect("finished", func(_m: int) -> void:
+		if session == _session_id:
+			score += 50
+			_start_quiz())
+
+
+func _start_pairs() -> void:
+	current_screen = Screen.QUIZ
+	_update_step(3)
+	var board: VBoxContainer = PairBoard.new()
+	_show_board(board)
+	board.call("setup", station_letters)
+	var session: int = _session_id
+	board.connect("finished", func(m: int) -> void:
+		if session == _session_id:
+			mistakes += m
+			score += maxi(20, 80 - 20 * m)
+			_start_build())
+
+
+# ---------- Përsërit (repetition av svåra bokstäver) ----------
+
+func _start_review() -> void:
+	var weak: Array[String] = LevelManager.weak_letters(6)
+	if weak.is_empty():
+		_show_toast("Bravo! Nuk ka shkronja për të përsëritur.")
+		return
+	_session_id += 1
+	_review_mode = true
+	AudioManager.play_sfx("whoosh")
+	map_panel.visible = false
+	result_overlay.visible = false
+	station_index = -1
+	mistakes = 0
+	score = 0
+	quiz_queue.clear()
+	for l in weak:
+		quiz_queue.append(LevelManager.find_letter(l))
+	_update_hud(false)
+	station_label.text = "🔁 Përsëritje"
+	step_label.text = "[center][b]Përsërit shkronjat që ishin të vështira[/b][/center]"
+	current_screen = Screen.QUIZ
+	quiz_index = 0
+	_show_quiz_question()
+
+
+func _finish_review() -> void:
+	_review_mode = false
+	LevelManager.add_collected_stars(1)
+	_go_to_map()
+	_show_toast("🔁 Bravo! Përsëritja mbaroi. +1 ⭐")
+
+
+# ---------- Knappraden på kartan och helskärmsvyer ----------
+
+var _dock: HBoxContainer
+var _open_screen: Control
+
+
+func _refresh_dock() -> void:
+	if _dock == null:
+		_dock = HBoxContainer.new()
+		_dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		_dock.offset_top = -210.0
+		_dock.offset_bottom = -30.0
+		_dock.alignment = BoxContainer.ALIGNMENT_CENTER
+		_dock.add_theme_constant_override("separation", 14)
+		_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		map_panel.add_child(_dock)
+	_clear_children(_dock)
+	_dock_button("📒", "Albumi", Color("ff70a6"), "album")
+	_dock_button("🐻", "Arusha", Color("f4a261"), "wardrobe")
+	var weak: int = LevelManager.weak_letters(6).size()
+	if weak > 0:
+		_dock_button("🔁", "Përsërit", Color("9d4edd"), "review", weak)
+	_dock_button("🎙", "Zëri", Color("2bb673"), "recorder")
+	if LevelManager.is_journey_complete():
+		_dock_button("🎓", "Diplomë", Color("e63946"), "diploma")
+
+
+func _dock_button(icon: String, text: String, color: Color, action: String, badge: int = 0) -> void:
+	var b: Button = UiKit.button("", color, Color.WHITE, 30, Vector2(180, 180))
+	var box: VBoxContainer = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	box.add_child(UiKit.label(icon, 72))
+	box.add_child(UiKit.label(text, 30, Color.WHITE, color.darkened(0.45), 8))
+	if badge > 0:
+		var dot: Label = UiKit.label(str(badge), 34, Color.WHITE)
+		dot.add_theme_stylebox_override("normal", UiKit.flat(COLOR_ACCENT, 28, 0, Color.TRANSPARENT, 4.0))
+		dot.custom_minimum_size = Vector2(56, 56)
+		dot.position = Vector2(132, -14)
+		b.add_child(dot)
+	b.pressed.connect(_on_dock.bind(action))
+	_dock.add_child(b)
+
+
+func _on_dock(action: String) -> void:
+	AudioManager.play_sfx("tap")
+	if action == "review":
+		_start_review()
+		return
+	open_screen(action)
+
+
+func open_screen(screen_name: String) -> Control:
+	if _open_screen != null and is_instance_valid(_open_screen):
+		_open_screen.queue_free()
+	var screen: Control = (load(str(SCREENS[screen_name])) as GDScript).new() as Control
+	add_child(screen)
+	_open_screen = screen
+	screen.connect("closed", func() -> void:
+		_open_screen = null
+		_refresh_map())
+	return screen
+
+
 # ---------- Moment 4: Lojë (minispel) ----------
 
 func _start_mini_game() -> void:
@@ -1302,7 +1473,7 @@ func _start_mini_game() -> void:
 		_finish_station()
 		return
 	current_screen = Screen.GAME
-	_update_step(3)
+	_update_step(5)
 	_clear_children(game_layer)
 	var game: MiniGameBase = (load(path) as PackedScene).instantiate() as MiniGameBase
 	game_layer.add_child(game)
@@ -1358,7 +1529,7 @@ func _show_result(stars: int) -> void:
 	if not next_unlocked and not LevelManager.get_station(next_index).is_empty():
 		message += "\n🚧 Stacioni tjetër vjen së shpejti!"
 	elif LevelManager.get_station(next_index).is_empty():
-		message += "\n🏁 Arrite në fund të udhëtimit!"
+		message += "\n🏁 Arrite në fund të udhëtimit! 🎓 Diploma të pret te harta."
 	result_message.text = message
 
 	var star_nodes: Array[Label] = [star_1, star_2, star_3]
