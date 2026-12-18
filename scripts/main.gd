@@ -388,7 +388,8 @@ func _go_to_map(play_sound: bool = true) -> void:
 	AudioManager.stop_voice()
 	_clear_children(game_layer)
 	result_overlay.visible = false
-	_refresh_map()
+	_refresh_map(_pending_unlock_from)
+	_pending_unlock_from = -1
 	map_panel.visible = true
 	map_panel.modulate.a = 0.0
 	create_tween().tween_property(map_panel, "modulate:a", 1.0, 0.25)
@@ -552,7 +553,12 @@ const STOP_RADIUS: float = 105.0
 const MapPath = preload("res://scripts/map_path.gd")
 
 
-func _refresh_map() -> void:
+var _pending_unlock_from: int = -1
+var _stop_nodes: Dictionary = {}
+var _arusha_marker: TextureRect
+
+
+func _refresh_map(celebrate_from: int = -1) -> void:
 	map_title.text = LevelManager.game_title
 	map_subtitle.text = LevelManager.game_subtitle
 	map_progress_label.text = "🔤 %d / %d shkronja     ⭐ %d" % [
@@ -560,6 +566,8 @@ func _refresh_map() -> void:
 	_clear_children(station_list)
 	var count: int = LevelManager.stations.size()
 	var current: int = _current_station_index()
+	var celebrate: bool = celebrate_from >= 0 and celebrate_from + 1 < count
+	var shown_current: int = celebrate_from if celebrate else current
 	var width: float = maxf(station_list.size.x, 1000.0)
 	var path: Control = MapPath.new()
 	path.custom_minimum_size = Vector2(width, MAP_TOP + MAP_STEP * float(count - 1) + 330.0)
@@ -568,12 +576,16 @@ func _refresh_map() -> void:
 	for i in count:
 		points.append(_stop_position(i, width))
 	path.set("points", points)
-	path.set("reached_index", current)
+	path.set("reached_index", shown_current)
 	station_list.add_child(path)
+	_stop_nodes.clear()
 	for i in count:
-		_add_station_stop(path, i, points[i], i == current)
-	_add_arusha_marker(path, points[current])
-	_scroll_map_to.call_deferred(points[current].y)
+		var force_locked: bool = celebrate and i == celebrate_from + 1
+		_add_station_stop(path, i, points[i], i == shown_current and not celebrate, force_locked)
+	_add_arusha_marker(path, points[shown_current])
+	_scroll_map_to.call_deferred(points[shown_current].y)
+	if celebrate:
+		_play_unlock.call_deferred(path, celebrate_from, celebrate_from + 1)
 
 
 ## Stationen som är på tur: första upplåsta utan stjärnor, annars den sista.
@@ -597,9 +609,10 @@ func _scroll_map_to(y: float) -> void:
 	tw.tween_property(sc, "scroll_vertical", target, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-func _add_station_stop(parent: Control, index: int, center: Vector2, is_current: bool) -> void:
+func _add_station_stop(parent: Control, index: int, center: Vector2, is_current: bool, force_locked: bool = false) -> void:
 	var station: Dictionary = LevelManager.get_station(index)
-	var unlocked: bool = LevelManager.is_station_unlocked(index)
+	var unlocked: bool = LevelManager.is_station_unlocked(index) and not force_locked
+	_stop_nodes[index] = {}
 	var stars: int = LevelManager.get_station_stars(index)
 	var base: Color = station["color"]
 	var bg: Color = base if unlocked else base.lerp(Color("c3cad3"), 0.7)
@@ -657,6 +670,7 @@ func _add_station_stop(parent: Control, index: int, center: Vector2, is_current:
 		btn.button_down.connect(_on_station_button_down)
 		btn.pressed.connect(_on_station_card_pressed.bind(index))
 	parent.add_child(btn)
+	_stop_nodes[index]["button"] = btn
 	if is_current:
 		var pulse: Tween = btn.create_tween().set_loops()
 		pulse.tween_property(btn, "scale", Vector2(1.07, 1.07), 0.7).set_trans(Tween.TRANS_SINE)
@@ -672,6 +686,7 @@ func _add_station_stop(parent: Control, index: int, center: Vector2, is_current:
 		var lock: Label = _badge_label("🔒", 44, Color.WHITE, Color.WHITE, 42)
 		lock.position = center + Vector2(STOP_RADIUS - 70.0, STOP_RADIUS - 70.0)
 		parent.add_child(lock)
+		_stop_nodes[index]["lock"] = lock
 	elif stars > 0:
 		var star_pill: Label = Label.new()
 		star_pill.text = "⭐".repeat(stars) + "⚪".repeat(3 - stars)
@@ -743,6 +758,88 @@ func _add_station_stop(parent: Control, index: int, center: Vector2, is_current:
 	info.position = Vector2(center.x - isz.x * 0.5, center.y + STOP_RADIUS + 14.0)
 
 
+## Firande när en ny station låses upp: stigen ritas fram, Arusha hoppar dit, låset spricker.
+func _play_unlock(path: Control, from: int, to: int) -> void:
+	var session: int = _session_id
+	await get_tree().create_timer(0.8).timeout
+	if session != _session_id or current_screen != Screen.MAP or not is_instance_valid(path):
+		return
+	var target: Vector2 = path.call("point_at", float(to))
+	_scroll_map_to(target.y)
+	AudioManager.play_sfx("whoosh")
+
+	# 1) stigen ritas fram och Arusha hoppar längs den
+	var bear: TextureRect = _arusha_marker
+	if bear != null and bear.has_meta("bob"):
+		(bear.get_meta("bob") as Tween).kill()
+	var travel: float = 1.6
+	var tw: Tween = path.create_tween()
+	tw.tween_method(func(v: float) -> void:
+		path.set("progress", v)
+		if bear != null and is_instance_valid(bear):
+			var f: float = v - float(from)
+			var hop: float = absf(sin(f * PI * 3.0)) * 70.0
+			bear.position = path.call("point_at", v) - Vector2(75, 110 + hop)
+	, float(from), float(to), travel).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var hops: Tween = create_tween()
+	for k in 3:
+		hops.tween_callback(AudioManager.play_sfx.bind("pop"))
+		hops.tween_interval(travel / 3.0)
+	await tw.finished
+	if session != _session_id or current_screen != Screen.MAP:
+		return
+
+	# 2) hänglåset skakar och spricker
+	var nodes: Dictionary = _stop_nodes.get(to, {})
+	var lock: Control = nodes.get("lock", null)
+	if lock != null and is_instance_valid(lock):
+		lock.pivot_offset = lock.size * 0.5
+		var shake: Tween = lock.create_tween()
+		for k in 6:
+			shake.tween_property(lock, "rotation_degrees", 18.0 if k % 2 == 0 else -18.0, 0.06)
+		shake.tween_property(lock, "rotation_degrees", 0.0, 0.05)
+		shake.tween_property(lock, "scale", Vector2(1.6, 1.6), 0.12)
+		await shake.finished
+		var lock_center: Vector2 = lock.position + lock.size * 0.5
+		_map_burst(path, lock_center, ["💥", "✨", "⭐"], 10, 150.0)
+		AudioManager.play_sfx("correct")
+		lock.queue_free()
+		await get_tree().create_timer(0.25).timeout
+	if session != _session_id or current_screen != Screen.MAP:
+		return
+
+	# 3) kartan i nytt läge: stationen får färg och poppar upp med konfetti
+	_refresh_map()
+	var fresh: Dictionary = _stop_nodes.get(to, {})
+	var btn: Control = fresh.get("button", null)
+	if btn != null:
+		btn.scale = Vector2(0.4, 0.4)
+		var pop: Tween = btn.create_tween()
+		pop.tween_property(btn, "scale", Vector2(1.2, 1.2), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pop.tween_property(btn, "scale", Vector2.ONE, 0.2)
+		var new_path: Control = station_list.get_child(0) if station_list.get_child_count() > 0 else null
+		if new_path != null:
+			_map_burst(new_path, btn.position + btn.size * 0.5, ["🎉", "🎊", "⭐", "✨"], 16, 230.0)
+	AudioManager.play_sfx("win")
+
+
+func _map_burst(parent: Control, at: Vector2, symbols: Array, count: int, distance: float) -> void:
+	for i in count:
+		var p: Label = Label.new()
+		p.text = str(symbols[i % symbols.size()])
+		p.add_theme_font_size_override("font_size", 54)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.position = at - Vector2(27, 27)
+		parent.add_child(p)
+		var angle: float = TAU * float(i) / float(count) + randf() * 0.3
+		var dist: float = distance * (0.6 + randf() * 0.6)
+		var tw: Tween = p.create_tween().set_parallel(true)
+		tw.tween_property(p, "position", p.position + Vector2(cos(angle), sin(angle)) * dist, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(p, "rotation", randf_range(-1.5, 1.5), 0.7)
+		tw.tween_property(p, "modulate:a", 0.0, 0.5).set_delay(0.35)
+		tw.chain().tween_callback(p.queue_free)
+
+
 func _add_arusha_marker(parent: Control, center: Vector2) -> void:
 	var bear: TextureRect = TextureRect.new()
 	bear.texture = load("res://images/games/bear.png") as Texture2D
@@ -753,7 +850,9 @@ func _add_arusha_marker(parent: Control, center: Vector2) -> void:
 	var on_right: bool = center.x < parent.custom_minimum_size.x * 0.5
 	bear.position = Vector2(center.x + (STOP_RADIUS + 10.0 if on_right else -STOP_RADIUS - 160.0), center.y - 40.0)
 	parent.add_child(bear)
+	_arusha_marker = bear
 	var tw: Tween = bear.create_tween().set_loops()
+	bear.set_meta("bob", tw)
 	tw.tween_property(bear, "position:y", bear.position.y - 22.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(bear, "position:y", bear.position.y, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
@@ -835,6 +934,7 @@ func _start_station(index: int) -> void:
 		AudioManager.play_sfx("wrong")
 		return
 	_session_id += 1
+	_pending_unlock_from = -1
 	station_index = index
 	station_letters = LevelManager.get_letters(index)
 	build_words = LevelManager.get_build_words(index)
@@ -1185,7 +1285,10 @@ func _finish_station() -> void:
 		stars = 1
 	elif mistakes > 1:
 		stars = 2
+	var first_time: bool = LevelManager.get_station_stars(station_index) == 0
 	LevelManager.complete_station(station_index, stars)
+	if first_time and LevelManager.is_station_unlocked(station_index + 1):
+		_pending_unlock_from = station_index
 	_show_result(stars)
 
 
