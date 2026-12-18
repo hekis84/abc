@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://images/start_bg.png" id="2_startbg"]
 [ext_resource type="Texture2D" path="res://images/map_bg.png" id="3_mapbg"]
 [ext_resource type="Script" path="res://scripts/map_background.gd" id="4_maplife"]
+[ext_resource type="Script" path="res://scripts/station_backdrop.gd" id="5_backdrop"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -23,6 +24,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0.956863, 0.878431, 1)
+
+[node name="Backdrop" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_backdrop")
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -120,7 +132,7 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="Content" type="MarginContainer" parent="SafeMargin/Layout"]
+[node name="Content" type="PanelContainer" parent="SafeMargin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -138,7 +150,7 @@ horizontal_alignment = 1
 
 [node name="LetterButton" type="Button" parent="SafeMargin/Layout/Content/DiscoverPanel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(720, 380)
+custom_minimum_size = Vector2(720, 340)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
@@ -146,7 +158,7 @@ text = "A a"
 
 [node name="ImageHolder" type="PanelContainer" parent="SafeMargin/Layout/Content/DiscoverPanel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 320)
+custom_minimum_size = Vector2(520, 290)
 layout_mode = 2
 size_flags_horizontal = 4
 

@@ -74,6 +74,11 @@ static func button(text: String, bg: Color, fg: Color, font_size: int, min_size:
 	var f: Font = title_font()
 	if f != null:
 		b.add_theme_font_override("font", f)
+	b.button_down.connect(func() -> void:
+		b.pivot_offset = b.size * 0.5
+		b.create_tween().tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
+	b.button_up.connect(func() -> void:
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	return b
 
 

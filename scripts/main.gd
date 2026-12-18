@@ -166,13 +166,9 @@ func _notification(what: int) -> void:
 func _apply_theme() -> void:
 	var t: Theme = Theme.new()
 	t.default_font_size = 44
-	if ResourceLoader.exists(EMOJI_FONT_PATH):
-		var emoji_font: Font = load(EMOJI_FONT_PATH) as Font
-		if emoji_font != null:
-			var font: FontVariation = FontVariation.new()
-			font.base_font = ThemeDB.fallback_font
-			font.fallbacks = [emoji_font]
-			t.default_font = font
+	var body_font: Font = _get_title_font()
+	if body_font != null:
+		t.default_font = body_font
 	t.set_color("font_color", "Label", COLOR_TEXT)
 	t.set_color("default_color", "RichTextLabel", COLOR_TEXT)
 	t.set_font_size("normal_font_size", "RichTextLabel", 44)
@@ -189,15 +185,28 @@ func _apply_theme() -> void:
 
 
 func _style_static_ui() -> void:
-	hud.add_theme_stylebox_override("panel", _flat(COLOR_HUD, 40, 10, COLOR_HUD.darkened(0.25), 0.0))
-	for label in [station_label, stars_label, progress_label]:
+	var hud_box: StyleBoxFlat = _flat(Color(1, 1, 1, 0.93), 44, 0, Color.TRANSPARENT, 0.0)
+	hud_box.shadow_color = Color(0.05, 0.15, 0.3, 0.18)
+	hud_box.shadow_size = 18
+	hud_box.shadow_offset = Vector2(0, 8)
+	hud.add_theme_stylebox_override("panel", hud_box)
+	for label in [station_label, progress_label]:
 		var l: Label = label
-		l.add_theme_color_override("font_color", Color.WHITE)
+		l.add_theme_color_override("font_color", COLOR_TEXT)
+	stars_label.add_theme_color_override("font_color", Color("8a5a00"))
+	stars_label.add_theme_stylebox_override("normal", _flat(Color("fff1c2"), 30, 0, Color.TRANSPARENT, 10.0))
+	var card: StyleBoxFlat = _flat(Color(1, 1, 1, 0.95), 56, 0, Color.TRANSPARENT, 28.0)
+	card.shadow_color = Color(0.05, 0.15, 0.3, 0.2)
+	card.shadow_size = 26
+	card.shadow_offset = Vector2(0, 12)
+	%Content.add_theme_stylebox_override("panel", card)
+	_build_step_bar()
 	station_label.add_theme_font_size_override("font_size", 46)
 	stars_label.add_theme_font_size_override("font_size", 50)
 	progress_label.add_theme_font_size_override("font_size", 40)
-	_style_button(map_button, COLOR_SECONDARY, COLOR_TEXT, 60)
-	_style_button(mute_button, COLOR_SECONDARY, COLOR_TEXT, 60)
+	_style_button(map_button, COLOR_PRIMARY, Color.WHITE, 58)
+	_style_button(mute_button, COLOR_SECONDARY, COLOR_TEXT, 58)
+	journey_progress.add_theme_stylebox_override("background", _flat(Color("e7edf3"), 22, 0, Color.TRANSPARENT, 0.0))
 	_style_button(map_mute_button, COLOR_SECONDARY, COLOR_TEXT, 60)
 
 	discover_counter.add_theme_color_override("font_color", COLOR_MUTED_TEXT)
@@ -289,6 +298,87 @@ func _style_button(btn: Button, bg: Color, fg: Color, font_size: int) -> void:
 	btn.add_theme_color_override("font_disabled_color", fg.lerp(COLOR_MUTED_TEXT, 0.6))
 	btn.add_theme_font_size_override("font_size", font_size)
 	btn.focus_mode = Control.FOCUS_NONE
+	_add_press_feel(btn)
+
+
+func _add_press_feel(btn: Button) -> void:
+	if btn.has_meta("press_feel"):
+		return
+	btn.set_meta("press_feel", true)
+	btn.button_down.connect(func() -> void:
+		btn.pivot_offset = btn.size * 0.5
+		btn.create_tween().tween_property(btn, "scale", Vector2(0.94, 0.94), 0.06))
+	btn.button_up.connect(func() -> void:
+		btn.create_tween().tween_property(btn, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+
+
+## Konfettiexplosion (färgade bitar som faller) på en skärmposition.
+func _confetti(at: Vector2, amount: int = 46, rain: bool = false) -> void:
+	var p: CPUParticles2D = CPUParticles2D.new()
+	p.position = at
+	p.amount = amount
+	p.one_shot = true
+	p.explosiveness = 0.95 if not rain else 0.2
+	p.lifetime = 1.6 if not rain else 3.0
+	p.direction = Vector2(0, -1) if not rain else Vector2(0, 1)
+	p.spread = 70.0 if not rain else 25.0
+	p.initial_velocity_min = 520.0 if not rain else 120.0
+	p.initial_velocity_max = 980.0 if not rain else 320.0
+	p.gravity = Vector2(0, 1500) if not rain else Vector2(0, 260)
+	p.angular_velocity_min = -720.0
+	p.angular_velocity_max = 720.0
+	p.scale_amount_min = 9.0
+	p.scale_amount_max = 18.0
+	if rain:
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(get_viewport_rect().size.x * 0.5, 10)
+	var ramp: Gradient = Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+	ramp.colors = PackedColorArray([Color("e63946"), Color("ffbe0b"), Color("3a86ff"), Color("2bb673"), Color("ff70a6"), Color("9d4edd")])
+	p.color_initial_ramp = ramp
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.8, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	p.color_ramp = fade
+	p.z_index = 50
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(p.lifetime + 0.5).timeout.connect(p.queue_free)
+
+
+## Övergång in i en station: helskärm i stationens färg med ikon och namn som tonar bort.
+func _station_intro(station: Dictionary) -> void:
+	var color: Color = station.get("color", COLOR_PRIMARY)
+	var cover: ColorRect = ColorRect.new()
+	cover.color = color
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(cover)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.add_child(box)
+	var icon: Label = Label.new()
+	icon.text = str(station.get("emoji", "⭐"))
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.add_theme_font_size_override("font_size", 230)
+	box.add_child(icon)
+	var title: Label = Label.new()
+	title.text = "Stacioni %d\n%s" % [station_index + 1, str(station.get("name_al", ""))]
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 92)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.add_theme_color_override("font_outline_color", color.darkened(0.45))
+	title.add_theme_constant_override("outline_size", 24)
+	box.add_child(title)
+	icon.pivot_offset = Vector2(540, 130)
+	icon.scale = Vector2(0.4, 0.4)
+	var tw: Tween = cover.create_tween()
+	tw.tween_property(icon, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.55)
+	tw.tween_property(cover, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(cover.queue_free)
 
 
 ## Ger knappen samma färg i alla lägen (används för rätt/fel-feedback).
@@ -361,7 +451,53 @@ func _update_hud(animate: bool) -> void:
 	stars_label.text = "⭐ %d" % LevelManager.collected_stars
 
 
+var _step_bar: HBoxContainer
+var _step_name: Label
+
+
+func _build_step_bar() -> void:
+	step_label.visible = false
+	var holder: CenterContainer = CenterContainer.new()
+	step_label.get_parent().add_child(holder)
+	step_label.get_parent().move_child(holder, step_label.get_index())
+	var pill: PanelContainer = PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", _flat(Color(1, 1, 1, 0.9), 40, 0, Color.TRANSPARENT, 12.0))
+	holder.add_child(pill)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	pill.add_child(row)
+	_step_bar = HBoxContainer.new()
+	_step_bar.add_theme_constant_override("separation", 8)
+	row.add_child(_step_bar)
+	_step_name = Label.new()
+	_step_name.add_theme_font_size_override("font_size", 40)
+	_step_name.add_theme_color_override("font_color", COLOR_ACCENT)
+	_step_name.custom_minimum_size = Vector2(200, 0)
+	row.add_child(_step_name)
+
+
 func _update_step(step: int) -> void:
+	if _step_bar != null:
+		_clear_children(_step_bar)
+		for i in STEP_NAMES.size():
+			var dot: Label = Label.new()
+			var current: bool = i == step
+			var d: float = 58.0 if current else 46.0
+			dot.custom_minimum_size = Vector2(d, d)
+			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			dot.add_theme_font_size_override("font_size", 30 if current else 24)
+			var bg: Color = COLOR_GOOD_TEXT if i < step else (COLOR_ACCENT if current else Color("dde3ea"))
+			dot.add_theme_color_override("font_color", Color.WHITE if i <= step else Color("8a97a8"))
+			dot.add_theme_stylebox_override("normal", _flat(bg, int(d * 0.5), 0, Color.TRANSPARENT, 0.0))
+			dot.text = "✔" if i < step else str(i + 1)
+			_step_bar.add_child(dot)
+			if current:
+				dot.pivot_offset = Vector2(d, d) * 0.5
+				dot.scale = Vector2(0.5, 0.5)
+				dot.create_tween().tween_property(dot, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_step_name.text = str(STEP_NAMES[step]) if step >= 0 and step < STEP_NAMES.size() else ""
 	var dots: PackedStringArray = PackedStringArray()
 	for i in STEP_NAMES.size():
 		var c: Color = COLOR_GOOD_TEXT if i < step else (COLOR_ACCENT if i == step else Color("b8c2cc"))
@@ -1001,8 +1137,14 @@ func _start_station(index: int) -> void:
 	AudioManager.play_sfx("whoosh")
 	map_panel.visible = false
 	result_overlay.visible = false
+	var st: Dictionary = LevelManager.get_station(index)
+	%Backdrop.set("tint", st.get("color", COLOR_PRIMARY))
+	var accent: Color = st.get("color", COLOR_PRIMARY)
+	journey_progress.add_theme_stylebox_override("fill", _flat(accent, 22, 0, Color.TRANSPARENT, 0.0))
+	_style_button(map_button, accent.darkened(0.1), Color.WHITE, 58)
 	_update_hud(false)
 	_start_discover()
+	_station_intro(st)
 
 
 # ---------- Moment 1: Upptäck & Lyssna ----------
@@ -1020,6 +1162,13 @@ func _show_discover_letter() -> void:
 	var letter: String = str(entry["letter"])
 	discover_counter.text = "Shkronja %d nga %d" % [discover_index + 1, station_letters.size()]
 	letter_button.text = "%s %s" % [letter, letter.to_lower()]
+	var accent: Color = LevelManager.get_station(station_index).get("color", COLOR_PRIMARY)
+	_paint_button(letter_button, accent)
+	letter_button.add_theme_color_override("font_color", Color.WHITE)
+	letter_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	letter_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	letter_button.add_theme_color_override("font_outline_color", accent.darkened(0.45))
+	letter_button.add_theme_constant_override("outline_size", 26)
 	word_label.text = _highlight_word(str(entry["word_al"]), letter)
 	translation_label.visible = false
 	hint_label.text = "🗣 %s" % str(entry["phonetic_hint"])
@@ -1103,7 +1252,7 @@ func _make_option_button(option: Dictionary) -> Button:
 	btn.custom_minimum_size = Vector2(0, 360)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_style_button(btn, COLOR_CARD, COLOR_TEXT, 40)
+	_style_button(btn, Color("eef4fb"), COLOR_TEXT, 40)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1143,6 +1292,7 @@ func _on_option_pressed(btn: Button, option: Dictionary, target: Dictionary) -> 
 		quiz_locked = true
 		_paint_button(btn, COLOR_GOOD)
 		_bounce(btn, 1.08)
+		_confetti(btn.global_position + btn.size * 0.5, 40)
 		AudioManager.play_sfx("correct")
 		if _review_mode and quiz_first_try:
 			LevelManager.reduce_letter_error(str(target["letter"]))
@@ -1275,6 +1425,7 @@ func _on_build_word_complete() -> void:
 	build_locked = true
 	var word: Dictionary = build_words[build_index]
 	score += maxi(40, 100 - 20 * build_word_mistakes)
+	_confetti(slots_row.global_position + slots_row.size * 0.5, 60)
 	AudioManager.play_sfx("correct")
 	if build_word_mistakes == 0:
 		LevelManager.add_collected_stars(1)
@@ -1540,6 +1691,8 @@ func _show_result(stars: int) -> void:
 	result_card.pivot_offset = result_card.size * 0.5
 	result_card.scale = Vector2(0.7, 0.7)
 	AudioManager.play_sfx("win")
+	_confetti(Vector2(get_viewport_rect().size.x * 0.5, -20), 90, true)
+	_result_rays()
 	var tw: Tween = create_tween()
 	tw.tween_property(result_overlay, "modulate:a", 1.0, 0.25)
 	tw.parallel().tween_property(result_card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1549,6 +1702,25 @@ func _show_result(stars: int) -> void:
 			tw.tween_callback(AudioManager.play_sfx.bind("star"))
 		tw.tween_property(star, "scale", Vector2(1.25, 1.25), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(star, "scale", Vector2.ONE, 0.12)
+
+
+func _result_rays() -> void:
+	var old: Node = result_overlay.get_node_or_null("Rays")
+	if old != null:
+		old.queue_free()
+	var rays: TextureRect = TextureRect.new()
+	rays.name = "Rays"
+	rays.texture = load("res://images/map/sun_rays.png") as Texture2D
+	rays.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rays.size = Vector2(1500, 1500)
+	rays.position = get_viewport_rect().size * 0.5 - rays.size * 0.5 + Vector2(0, -180)
+	rays.pivot_offset = rays.size * 0.5
+	rays.modulate = Color(1, 0.9, 0.5, 0.9)
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_overlay.add_child(rays)
+	result_overlay.move_child(rays, 1)
+	var spin: Tween = rays.create_tween().set_loops()
+	spin.tween_property(rays, "rotation", TAU, 14.0).from(0.0)
 
 
 func _on_next_station_pressed() -> void:

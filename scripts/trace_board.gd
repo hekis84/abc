@@ -41,7 +41,7 @@ func setup(entries: Array[Dictionary], color: Color) -> void:
 	add_child(center)
 	_board = PanelContainer.new()
 	_board.custom_minimum_size = Vector2(800, 660)
-	_board.add_theme_stylebox_override("panel", UiKit.flat(Color.WHITE, 48, 12, color.darkened(0.1), 20.0))
+	_board.add_theme_stylebox_override("panel", UiKit.flat(Color("eef4fb"), 48, 12, color.darkened(0.1), 20.0))
 	center.add_child(_board)
 	var area: Control = Control.new()
 	area.custom_minimum_size = Vector2(760, 620)
