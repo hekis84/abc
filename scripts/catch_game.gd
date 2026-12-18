@@ -71,7 +71,7 @@ func _catch(token: Control, center: Vector2) -> void:
 		tw.tween_property(token, "position:y", token.position.y + 60.0, 0.2)
 		_pop(basket)
 	else:
-		_shake(basket)
+		Fx.wiggle(basket)  # rotation – korgen följer fingret i sidled
 		tw.tween_property(token, "position", token.position + Vector2(randf_range(-160.0, 160.0), -180.0), 0.35)
 		tw.tween_property(token, "modulate:a", 0.0, 0.35)
 	tw.chain().tween_callback(token.queue_free)

@@ -138,6 +138,7 @@ func _physics_process(delta: float) -> void:
 	while _highest_y > -world.position.y - 300.0:
 		_spawn_row()
 	_cleanup(view_bottom)
+	_ensure_needed_token(view_bottom)
 
 	var center: Vector2 = arusha.position + arusha.size * 0.5
 	var needed: String = expected_text()
@@ -164,7 +165,7 @@ func _collect(token: Control, world_center: Vector2) -> void:
 		tw.tween_property(token, "scale", Vector2(1.6, 1.6), 0.2)
 		tw.tween_property(token, "modulate:a", 0.0, 0.25)
 	else:
-		_shake(arusha)
+		Fx.wiggle(arusha)  # rotation – en sidoskakning skulle slåss mot fingerstyrningen
 		tw.tween_property(token, "position:y", token.position.y - 200.0, 0.4)
 		tw.tween_property(token, "modulate:a", 0.0, 0.4)
 	tw.chain().tween_callback(token.queue_free)
@@ -176,6 +177,35 @@ func _squash() -> void:
 	var tw: Tween = create_tween()
 	tw.tween_property(arusha, "scale", Vector2(1.2 * sx, 0.8), 0.06)
 	tw.tween_property(arusha, "scale", Vector2(sx, 1.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Det ska alltid finnas en rätt bokstav inom räckhåll. Annars (bokstaven missad, ny bokstav i ordet,
+## eller Arusha studsar på mattan utan att klättra) läggs en ovanför en plattform strax över henne.
+func _ensure_needed_token(view_bottom: float) -> void:
+	var needed: String = expected_text()
+	if needed == "":
+		return
+	var feet: float = arusha.position.y + arusha.size.y
+	var view_top: float = -world.position.y
+	for t in _tokens:
+		if str(t.get_meta("text")) == needed and t.position.y > view_top - 400.0 and t.position.y < view_bottom - MAT_HEIGHT:
+			return
+	# närmaste plattform ovanför fötterna som går att nå (en mattstuds räcker ~750 px)
+	var best: Control = null
+	for p in _platforms:
+		var rise: float = feet - p.position.y
+		if rise > 60.0 and rise < 650.0 and p.position.y > view_top + 120.0:
+			if best == null or p.position.y > best.position.y:
+				best = p
+	if best == null:
+		return
+	var token: Control = _make_token({"text": needed, "kind": "letter"})
+	token.position = Vector2(best.position.x + best.size.x * 0.5 - TOKEN_SIZE * 0.5, best.position.y - TOKEN_SIZE - 150.0)
+	world.add_child(token)
+	_tokens.append(token)
+	token.pivot_offset = Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
+	token.scale = Vector2.ZERO
+	token.create_tween().tween_property(token, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _cleanup(view_bottom: float) -> void:
