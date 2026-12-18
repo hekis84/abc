@@ -22,7 +22,6 @@ const PairBoard = preload("res://scripts/pair_board.gd")
 const SCREENS: Dictionary = {
 	"album": "res://scripts/screens/album_screen.gd",
 	"wardrobe": "res://scripts/screens/wardrobe_screen.gd",
-	"recorder": "res://scripts/screens/recorder_screen.gd",
 	"diploma": "res://scripts/screens/diploma_screen.gd",
 }
 const MINI_GAME_SCENES: Dictionary = {
@@ -422,12 +421,9 @@ func _update_mute_buttons() -> void:
 	map_mute_button.text = icon
 
 
-func _on_voice_missing(path: String) -> void:
-	# Visas bara en gång per session så att notisen inte stör spelet.
-	if path == "" or not _missing_voice_paths.is_empty():
-		return
-	_missing_voice_paths[path] = true
-	_show_toast("🎙 Regjistro zërat te «Zëri» në hartë!")
+func _on_voice_missing(_path: String) -> void:
+	# Röstfiler som saknas hoppas tyst över (lägg ljud i res://audio/, se audio/README.md).
+	pass
 
 
 func _show_toast(text: String) -> void:
@@ -1419,7 +1415,6 @@ func _refresh_dock() -> void:
 	var weak: int = LevelManager.weak_letters(6).size()
 	if weak > 0:
 		_dock_button("🔁", "Përsërit", Color("9d4edd"), "review", weak)
-	_dock_button("🎙", "Zëri", Color("2bb673"), "recorder")
 	if LevelManager.is_journey_complete():
 		_dock_button("🎓", "Diplomë", Color("e63946"), "diploma")
 
