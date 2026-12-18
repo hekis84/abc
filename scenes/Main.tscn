@@ -388,25 +388,30 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 40
+theme_override_constants/margin_left = 0
 theme_override_constants/margin_top = 72
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 40
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
 [node name="MapBox" type="VBoxContainer" parent="MapPanel/MapMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="MapHeaderRow" type="HBoxContainer" parent="MapPanel/MapMargin/MapBox"]
+[node name="MapHeaderMargin" type="MarginContainer" parent="MapPanel/MapMargin/MapBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_right = 40
+
+[node name="MapHeaderRow" type="HBoxContainer" parent="MapPanel/MapMargin/MapBox/MapHeaderMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="MapHeaderSpacer" type="Control" parent="MapPanel/MapMargin/MapBox/MapHeaderRow"]
+[node name="MapHeaderSpacer" type="Control" parent="MapPanel/MapMargin/MapBox/MapHeaderMargin/MapHeaderRow"]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="MapTitle" type="Label" parent="MapPanel/MapMargin/MapBox/MapHeaderRow"]
+[node name="MapTitle" type="Label" parent="MapPanel/MapMargin/MapBox/MapHeaderMargin/MapHeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -415,7 +420,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="MapMuteButton" type="Button" parent="MapPanel/MapMargin/MapBox/MapHeaderRow"]
+[node name="MapMuteButton" type="Button" parent="MapPanel/MapMargin/MapBox/MapHeaderMargin/MapHeaderRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 120)
 layout_mode = 2
@@ -446,6 +451,17 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
+
+[node name="MapAir" type="Control" parent="MapPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_maplife")
+layer = "air"
 
 [node name="ResultOverlay" type="Control" parent="."]
 unique_name_in_owner = true

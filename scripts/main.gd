@@ -568,7 +568,7 @@ func _refresh_map(celebrate_from: int = -1) -> void:
 	var current: int = _current_station_index()
 	var celebrate: bool = celebrate_from >= 0 and celebrate_from + 1 < count
 	var shown_current: int = celebrate_from if celebrate else current
-	var width: float = maxf(station_list.size.x, 1000.0)
+	var width: float = maxf(station_list.size.x, get_viewport_rect().size.x)
 	var path: Control = MapPath.new()
 	path.custom_minimum_size = Vector2(width, MAP_TOP + MAP_STEP * float(count - 1) + 330.0)
 	path.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -578,6 +578,7 @@ func _refresh_map(celebrate_from: int = -1) -> void:
 	path.set("points", points)
 	path.set("reached_index", shown_current)
 	station_list.add_child(path)
+	_decorate_ground(path, points)
 	_stop_nodes.clear()
 	for i in count:
 		var force_locked: bool = celebrate and i == celebrate_from + 1
@@ -589,6 +590,55 @@ func _refresh_map(celebrate_from: int = -1) -> void:
 
 
 ## Stationen som är på tur: första upplåsta utan stjärnor, annars den sista.
+const GROUND_DECOR: Array = [
+	["🌳", 120, 3], ["🌲", 110, 2], ["🌼", 54, 5], ["🌸", 50, 4], ["🌷", 58, 4],
+	["🌻", 62, 3], ["🍄", 48, 2], ["🌿", 56, 3],
+]
+
+
+## Träd, blommor och svamp på marken – samma placering varje gång (fast frö), undviker stigen och stoppen.
+func _decorate_ground(path: Control, points: PackedVector2Array) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 20261218
+	var w: float = path.custom_minimum_size.x
+	var h: float = path.custom_minimum_size.y
+	var weights: Array[int] = []
+	for i in GROUND_DECOR.size():
+		for n in int(GROUND_DECOR[i][2]):
+			weights.append(i)
+	var y: float = 150.0
+	while y < h - 40.0:
+		for attempt in 3:
+			var x: float = rng.randf_range(10.0, w - 110.0)
+			var spec: Array = GROUND_DECOR[weights[rng.randi() % weights.size()]]
+			var size_px: float = float(spec[1])
+			var c: Vector2 = Vector2(x + size_px * 0.5, y + size_px * 0.5)
+			if float(path.call("distance_to_path", c)) < 70.0 + size_px * 0.5:
+				continue
+			var near_stop: bool = false
+			for p in points:
+				if Vector2(p.x, p.y + 90.0).distance_to(c) < 220.0 + size_px * 0.4:
+					near_stop = true
+					break
+			if near_stop:
+				continue
+			var deco: Label = Label.new()
+			deco.text = str(spec[0])
+			deco.add_theme_font_size_override("font_size", int(size_px))
+			deco.position = Vector2(x, y)
+			deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			deco.pivot_offset = Vector2(size_px * 0.5, size_px)
+			path.add_child(deco)
+			if size_px < 70.0 and rng.randf() < 0.5:
+				var sway: Tween = deco.create_tween().set_loops()
+				var amount: float = rng.randf_range(6.0, 12.0)
+				var dur: float = rng.randf_range(0.9, 1.6)
+				deco.rotation_degrees = -amount
+				sway.tween_property(deco, "rotation_degrees", amount, dur).set_trans(Tween.TRANS_SINE)
+				sway.tween_property(deco, "rotation_degrees", -amount, dur).set_trans(Tween.TRANS_SINE)
+		y += rng.randf_range(70.0, 110.0)
+
+
 func _current_station_index() -> int:
 	for i in LevelManager.stations.size():
 		if LevelManager.is_station_unlocked(i) and LevelManager.get_station_stars(i) == 0:

@@ -2,6 +2,9 @@ extends Control
 ## Levande bakgrund bakom reskartan: drivande moln, roterande solstrålar,
 ## fjärilar som fladdrar, bin som surrar, fåglar som flyger förbi och blommor som vajar.
 
+## "sky" = sol och moln (bakom kartan), "air" = fjärilar, bin och fåglar (framför kartan).
+@export var layer: String = "sky"
+
 const SUN_CENTER: Vector2 = Vector2(945, 150)
 const CLOUD_PATHS: Array = ["res://images/map/cloud1.png", "res://images/map/cloud2.png"]
 const FLOWERS: Array = ["🌷", "🌻", "🌼", "🌸"]
@@ -25,6 +28,9 @@ func _ready() -> void:
 
 func _setup() -> void:
 	_ready_layout = true
+	if layer == "air":
+		_setup_air()
+		return
 	_rays = _texture("res://images/map/sun_rays.png", Vector2(900, 900))
 	_rays.position = SUN_CENTER - _rays.size * 0.5
 	_rays.pivot_offset = _rays.size * 0.5
@@ -38,7 +44,10 @@ func _setup() -> void:
 		cloud.position = Vector2(randf_range(-200.0, size.x), randf_range(20.0, 470.0))
 		cloud.modulate.a = randf_range(0.8, 1.0)
 		_clouds.append({"node": cloud, "speed": randf_range(14.0, 38.0) / scale_f * 0.7})
-	for i in 6:
+
+
+func _setup_air() -> void:
+	for i in 0:
 		var flower: Label = _emoji(str(FLOWERS[i % FLOWERS.size()]), 74)
 		var left: bool = i % 2 == 0
 		flower.position = Vector2(randf_range(10.0, 90.0) if left else randf_range(size.x - 170.0, size.x - 90.0), randf_range(size.y * 0.45, size.y - 120.0))
@@ -56,6 +65,7 @@ func _setup() -> void:
 		_bees.append({"node": bee, "vx": 150.0 if i == 0 else -130.0, "base_y": bee.position.y, "phase": randf() * TAU})
 
 
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -65,8 +75,9 @@ func _process(delta: float) -> void:
 		_setup()
 	_time += delta
 
-	_rays.rotation += delta * 0.09
-	_sun.scale = Vector2.ONE * (1.0 + 0.04 * sin(_time * 2.0))
+	if layer == "sky":
+		_rays.rotation += delta * 0.09
+		_sun.scale = Vector2.ONE * (1.0 + 0.04 * sin(_time * 2.0))
 
 	for c in _clouds:
 		var cloud: TextureRect = c["node"]
@@ -103,7 +114,7 @@ func _process(delta: float) -> void:
 		node.scale.x = -1.0 if float(bee["vx"]) > 0.0 else 1.0
 
 	_bird_timer -= delta
-	if _bird_timer <= 0.0:
+	if layer == "air" and _bird_timer <= 0.0:
 		_bird_timer = randf_range(5.0, 9.0)
 		_spawn_bird()
 	for bird in _birds.duplicate():
