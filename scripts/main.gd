@@ -558,12 +558,13 @@ func _refresh_map() -> void:
 		var btn: Button = _make_station_button(i)
 		station_list.add_child(btn)
 		btn.modulate.a = 0.0
-		var tw: Tween = create_tween()
+		var tw: Tween = btn.create_tween()
 		tw.tween_interval(0.05 * i)
 		tw.tween_property(btn, "modulate:a", 1.0, 0.25)
 
 
 func _style_map_header() -> void:
+	_map_scroll().scroll_deadzone = 18
 	var font: Font = _get_title_font()
 	if font != null:
 		map_title.add_theme_font_override("font", font)
@@ -733,9 +734,12 @@ func _make_station_button(index: int) -> Button:
 		status.add_theme_font_override("font", font)
 	row.add_child(status)
 
+	# Släpp igenom dragrörelser till ScrollContainer så att man kan scrolla var som helst på kartan.
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.disabled = not unlocked
 	if unlocked:
-		btn.pressed.connect(_start_station.bind(index))
+		btn.button_down.connect(_on_station_button_down)
+		btn.pressed.connect(_on_station_card_pressed.bind(index))
 		if stars == 0:
 			btn.pivot_offset = btn.custom_minimum_size * 0.5
 			var pulse: Tween = create_tween().set_loops()
@@ -743,6 +747,24 @@ func _make_station_button(index: int) -> Button:
 			pulse.tween_property(btn, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE)
 			btn.tree_exiting.connect(pulse.kill)
 	return btn
+
+
+var _map_scroll_at_press: int = 0
+
+
+func _map_scroll() -> ScrollContainer:
+	return station_list.get_parent() as ScrollContainer
+
+
+func _on_station_button_down() -> void:
+	_map_scroll_at_press = _map_scroll().scroll_vertical
+
+
+## Startar bara stationen om fingret inte har scrollat listan.
+func _on_station_card_pressed(index: int) -> void:
+	if absi(_map_scroll().scroll_vertical - _map_scroll_at_press) > 12:
+		return
+	_start_station(index)
 
 
 func _stars_text(stars: int) -> String:
