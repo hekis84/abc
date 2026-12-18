@@ -515,10 +515,18 @@ func _switch_panel(target: Control) -> void:
 			panel.visible = false
 	target.visible = true
 	target.modulate.a = 0.0
-	target.position.x = 90.0
+	# Glid in från höger men landa på kortets inre marginal (inte x = 0).
+	var base_x: float = 0.0
+	var holder: Control = target.get_parent() as Control
+	if holder is PanelContainer:
+		base_x = holder.get_theme_stylebox("panel").get_margin(SIDE_LEFT)
+	target.position.x = base_x + 90.0
 	var tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(target, "modulate:a", 1.0, 0.3)
-	tw.tween_property(target, "position:x", 0.0, 0.3)
+	tw.tween_property(target, "position:x", base_x, 0.3)
+	tw.chain().tween_callback(func() -> void:
+		if holder is Container:
+			(holder as Container).queue_sort())
 
 
 func _on_map_button_pressed() -> void:

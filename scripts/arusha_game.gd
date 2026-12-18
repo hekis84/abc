@@ -2,12 +2,14 @@ extends MiniGameBase
 ## Minispel 4c – "Kërcimi i Arushës": Arusha hoppar automatiskt mellan plattformar (som Doodle Jump).
 ## Håll på vänster/höger halva av skärmen för att styra. Faller hon studsar hon upp från säkerhetsmattan.
 
-const GRAVITY: float = 2500.0
-const JUMP_VELOCITY: float = -1500.0
-const MAT_BOUNCE: float = -1900.0
-const MOVE_SPEED: float = 640.0
+const GRAVITY: float = 1750.0
+const JUMP_VELOCITY: float = -1380.0
+const MAT_BOUNCE: float = -1650.0
+const MOVE_SPEED: float = 1100.0
 const MAT_HEIGHT: float = 250.0
-const PICKUP_DISTANCE: float = 120.0
+const PICKUP_DISTANCE: float = 150.0
+const MAGNET_DISTANCE: float = 260.0
+const LAND_MARGIN: float = 60.0
 
 @onready var world: Control = %World
 @onready var arusha: Control = %Arusha
@@ -20,6 +22,8 @@ var _platforms: Array[Control] = []
 var _tokens: Array[Control] = []
 var _highest_y: float = 0.0
 var _touch_dirs: Dictionary = {}
+## Fingrets x-position (Arusha glider dit). -1 = inget finger.
+var _finger_x: float = -1.0
 var _playing: bool = false
 ## Sätts av automatiska tester för att styra utan pekskärm.
 var test_dir: float = 0.0
@@ -32,6 +36,10 @@ func _verb() -> String:
 func _begin() -> void:
 	penalize_wrong = false
 	_make_background(Color("8ed6ff"), Color("e8fbff"))
+	var backdrop: Control = (load("res://scripts/station_backdrop.gd") as GDScript).new() as Control
+	backdrop.set("tint", Color("4cc9f0"))
+	add_child(backdrop)
+	move_child(backdrop, 1)
 	await get_tree().process_frame
 	var ground_y: float = size.y - MAT_HEIGHT - 160.0
 	arusha.position = Vector2(size.x * 0.5 - arusha.size.x * 0.5, ground_y - arusha.size.y)
@@ -41,14 +49,18 @@ func _begin() -> void:
 		_spawn_row()
 	_vel.y = JUMP_VELOCITY
 	ArushaAvatar.dress(arusha, LevelManager.equipped)
+	if _info != null:
+		_info.text = "👆 Lëviz gishtin majtas ose djathtas"
 	_playing = true
 
 
 func _spawn_row() -> void:
-	_highest_y -= randf_range(215.0, 265.0) * clampf(speed, 0.8, 1.15)
-	var w: float = randf_range(230.0, 320.0)
-	var x: float = randf_range(30.0, size.x - w - 30.0)
-	_add_platform(x, _highest_y, w, randf() < 0.65)
+	_highest_y -= randf_range(185.0, 225.0) * clampf(speed, 0.85, 1.1)
+	var w: float = randf_range(320.0, 420.0)
+	# nästa plattform aldrig för långt i sidled från förra
+	var prev_x: float = _platforms[_platforms.size() - 1].position.x if not _platforms.is_empty() else size.x * 0.5
+	var x: float = clampf(prev_x + randf_range(-380.0, 380.0), 30.0, size.x - w - 30.0)
+	_add_platform(x, _highest_y, w, randf() < 0.7)
 
 
 func _add_platform(x: float, y: float, w: float, with_item: bool) -> void:
@@ -64,7 +76,7 @@ func _add_platform(x: float, y: float, w: float, with_item: bool) -> void:
 	_platforms.append(p)
 	if with_item:
 		var token: Control = _make_token(_pick_item())
-		token.position = Vector2(x + w * 0.5 - TOKEN_SIZE * 0.5, y - TOKEN_SIZE - 40.0)
+		token.position = Vector2(x + w * 0.5 - TOKEN_SIZE * 0.5, y - TOKEN_SIZE - 150.0)
 		world.add_child(token)
 		_tokens.append(token)
 		var bob: Tween = create_tween().set_loops()
@@ -77,15 +89,17 @@ func _physics_process(delta: float) -> void:
 	if not _playing or finished:
 		return
 	var dir: float = test_dir
-	for d in _touch_dirs.values():
-		dir += float(d)
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		dir -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
 		dir += 1.0
+	var center_x: float = arusha.position.x + arusha.size.x * 0.5
+	if _finger_x >= 0.0:
+		# glid mot fingret: full fart långt bort, mjuk inbromsning nära
+		dir = clampf((_finger_x - center_x) / 90.0, -1.0, 1.0)
 	dir = clampf(dir, -1.0, 1.0)
-	left_button.modulate.a = 1.0 if dir < 0.0 else 0.6
-	right_button.modulate.a = 1.0 if dir > 0.0 else 0.6
+	left_button.modulate.a = 0.9 if dir < -0.2 else 0.45
+	right_button.modulate.a = 0.9 if dir > 0.2 else 0.45
 	if dir != 0.0:
 		arusha.scale.x = signf(dir) * absf(arusha.scale.x)
 
@@ -94,18 +108,14 @@ func _physics_process(delta: float) -> void:
 	var prev_feet: float = arusha.position.y + arusha.size.y
 	arusha.position += _vel * delta
 	var half: float = arusha.size.x * 0.5
+	arusha.position.x = clampf(arusha.position.x, -half * 0.5, size.x - half * 1.5)
 	var cx: float = arusha.position.x + half
-	if cx < 0.0:
-		arusha.position.x += size.x
-	elif cx > size.x:
-		arusha.position.x -= size.x
-	cx = arusha.position.x + half
 	var feet: float = arusha.position.y + arusha.size.y
 
 	if _vel.y > 0.0:
 		for p in _platforms:
 			var top: float = p.position.y
-			if prev_feet <= top + 6.0 and feet >= top and cx > p.position.x - 25.0 and cx < p.position.x + p.size.x + 25.0:
+			if prev_feet <= top + 10.0 and feet >= top and cx > p.position.x - LAND_MARGIN and cx < p.position.x + p.size.x + LAND_MARGIN:
 				arusha.position.y = top - arusha.size.y
 				_vel.y = JUMP_VELOCITY
 				_squash()
@@ -130,10 +140,17 @@ func _physics_process(delta: float) -> void:
 	_cleanup(view_bottom)
 
 	var center: Vector2 = arusha.position + arusha.size * 0.5
+	var needed: String = expected_text()
 	for token in _tokens.duplicate():
 		var t: Control = token
 		var tc: Vector2 = t.position + Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
-		if tc.distance_to(center) < PICKUP_DISTANCE:
+		var dist: float = tc.distance_to(center)
+		# magnet: rätt bokstav dras mot Arusha när hon är nära
+		if str(t.get_meta("text")) == needed and dist < MAGNET_DISTANCE:
+			t.position += (center - tc).normalized() * minf(dist, 520.0 * delta)
+			tc = t.position + Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
+			dist = tc.distance_to(center)
+		if dist < PICKUP_DISTANCE:
 			_collect(t, tc)
 
 
@@ -179,10 +196,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event
-		if touch.pressed:
-			_touch_dirs[touch.index] = -1.0 if touch.position.x < size.x * 0.5 else 1.0
-		else:
-			_touch_dirs.erase(touch.index)
+		_finger_x = touch.position.x if touch.pressed else -1.0
 	elif event is InputEventScreenDrag:
-		var drag: InputEventScreenDrag = event
-		_touch_dirs[drag.index] = -1.0 if drag.position.x < size.x * 0.5 else 1.0
+		_finger_x = (event as InputEventScreenDrag).position.x
+	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_finger_x = (event as InputEventMouseMotion).position.x
