@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://images/start_bg.png" id="2_startbg"]
+[ext_resource type="Texture2D" path="res://images/map_bg.png" id="3_mapbg"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -68,7 +69,7 @@ text = "🗺"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Station 1"
+text = "Stacioni 1"
 vertical_alignment = 1
 text_overrun_behavior = 3
 
@@ -131,7 +132,7 @@ theme_override_constants/separation = 18
 [node name="DiscoverCounter" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Bokstav 1 av 4"
+text = "Shkronja 1 nga 4"
 horizontal_alignment = 1
 
 [node name="LetterButton" type="Button" parent="SafeMargin/Layout/Content/DiscoverPanel"]
@@ -175,14 +176,14 @@ scroll_active = false
 [node name="TranslationLabel" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Björn"
+text = ""
 horizontal_alignment = 1
 
 [node name="HintLabel" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
-text = "Uttalstips"
+text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -202,7 +203,7 @@ custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-text = "🔊 Lyssna"
+text = "🔊 Dëgjo"
 
 [node name="NextButton" type="Button" parent="SafeMargin/Layout/Content/DiscoverPanel/DiscoverButtons"]
 unique_name_in_owner = true
@@ -210,7 +211,7 @@ custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-text = "Nästa ▶"
+text = "Tjetra ▶"
 
 [node name="QuizPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
 unique_name_in_owner = true
@@ -221,7 +222,7 @@ theme_override_constants/separation = 22
 [node name="QuizCounter" type="Label" parent="SafeMargin/Layout/Content/QuizPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Fråga 1 av 4"
+text = "Pyetja 1 nga 4"
 horizontal_alignment = 1
 
 [node name="QuestionRow" type="HBoxContainer" parent="SafeMargin/Layout/Content/QuizPanel"]
@@ -232,7 +233,7 @@ theme_override_constants/separation = 20
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Vilket ord börjar på bokstaven A?"
+text = "Cila fjalë fillon me shkronjën A?"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -257,7 +258,7 @@ columns = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
-text = "Tryck på rätt bild!"
+text = "Prek figurën e duhur!"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -271,13 +272,13 @@ theme_override_constants/separation = 22
 [node name="BuildCounter" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Ord 1 av 2"
+text = "Fjala 1 nga 2"
 horizontal_alignment = 1
 
 [node name="BuildPrompt" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Bygg det albanska ordet för: Björn"
+text = "Ndërto fjalën për figurën!"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -320,7 +321,7 @@ alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
-text = "Tryck på bokstäverna i rätt ordning."
+text = "Prek shkronjat sipas radhës."
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -336,7 +337,7 @@ custom_minimum_size = Vector2(640, 150)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-text = "🔊 Lyssna på ordet"
+text = "🔊 Dëgjo fjalën"
 
 [node name="MapPanel" type="Control" parent="."]
 unique_name_in_owner = true
@@ -347,14 +348,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MapBackground" type="ColorRect" parent="MapPanel"]
+[node name="MapBackground" type="TextureRect" parent="MapPanel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.741176, 0.878431, 0.996078, 1)
+mouse_filter = 2
+texture = ExtResource("3_mapbg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="MapMargin" type="MarginContainer" parent="MapPanel"]
 layout_mode = 1
@@ -385,7 +389,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Udhëtimi i ABC-së"
+text = "ABC Shqip"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -401,14 +405,14 @@ text = "🔊"
 [node name="MapSubtitle" type="Label" parent="MapPanel/MapMargin/MapBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Res genom det albanska alfabetet"
+text = "Udhëtimi i Shkronjave"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="MapProgressLabel" type="Label" parent="MapPanel/MapMargin/MapBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "0 / 36 bokstäver"
+text = "0 / 36 shkronja"
 horizontal_alignment = 1
 
 [node name="MapScroll" type="ScrollContainer" parent="MapPanel/MapMargin/MapBox"]
@@ -420,7 +424,7 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
 [node name="ResultOverlay" type="Control" parent="."]
 unique_name_in_owner = true
@@ -504,7 +508,7 @@ vertical_alignment = 1
 [node name="ScoreLabel" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Poäng: 0"
+text = "Pikë: 0"
 horizontal_alignment = 1
 
 [node name="ResultMessage" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
@@ -519,14 +523,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 focus_mode = 0
-text = "Nästa station ▶"
+text = "Stacioni tjetër ▶"
 
 [node name="ToMapButton" type="Button" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 focus_mode = 0
-text = "🗺 Till kartan"
+text = "🗺 Te harta"
 
 [node name="StartPanel" type="Control" parent="."]
 unique_name_in_owner = true

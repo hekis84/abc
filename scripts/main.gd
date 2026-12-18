@@ -16,7 +16,8 @@ const COLOR_MUTED_TEXT: Color = Color("5c6b7a")
 const COLOR_CARD: Color = Color("ffffff")
 const COLOR_TILE: Color = Color("ffd6a5")
 const COLOR_LOCKED: Color = Color("c9d1dc")
-const STEP_NAMES: Array = ["Upptäck", "Hitta ordet", "Bygg ordet"]
+const STEP_NAMES: Array = ["Zbulo", "Gjej fjalën", "Ndërto fjalën"]
+const CHIP_COLORS: Array = ["e63946", "ff8c42", "ffbe0b", "2bb673", "00b4d8", "3a86ff", "9d4edd"]
 const MAX_TILES: int = 6
 const EMOJI_FONT_PATH: String = "res://fonts/NotoColorEmoji.ttf"
 const TITLE_FONT_PATH: String = "res://fonts/Fredoka-Bold.ttf"
@@ -124,6 +125,7 @@ var _loading_done: bool = false
 func _ready() -> void:
 	_apply_theme()
 	_style_static_ui()
+	_style_map_header()
 	_connect_signals()
 	AudioManager.set_muted(LevelManager.muted)
 	_update_mute_buttons()
@@ -209,11 +211,6 @@ func _style_static_ui() -> void:
 	build_feedback.add_theme_font_size_override("font_size", 46)
 	_style_button(build_listen_button, COLOR_SECONDARY, COLOR_TEXT, 50)
 
-	map_title.add_theme_font_size_override("font_size", 82)
-	map_title.add_theme_color_override("font_color", COLOR_ACCENT)
-	map_subtitle.add_theme_font_size_override("font_size", 44)
-	map_progress_label.add_theme_font_size_override("font_size", 44)
-	map_progress_label.add_theme_color_override("font_color", COLOR_PRIMARY.darkened(0.3))
 
 	result_card.add_theme_stylebox_override("panel", _flat(COLOR_CARD, 56, 12, Color("e0e6ee"), 0.0))
 	result_title.add_theme_font_size_override("font_size", 74)
@@ -230,6 +227,20 @@ func _style_static_ui() -> void:
 	toast_label.add_theme_stylebox_override("normal", _flat(Color(0.1, 0.15, 0.25, 0.92), 30, 0, Color.TRANSPARENT, 24.0))
 	toast_label.add_theme_color_override("font_color", Color.WHITE)
 	toast_label.add_theme_font_size_override("font_size", 38)
+
+
+## Fredoka med emoji-reserv, så att emojier i rubriktext inte blir rutor.
+func _get_title_font() -> Font:
+	if _title_font != null:
+		return _title_font
+	if not ResourceLoader.exists(TITLE_FONT_PATH):
+		return null
+	var variation: FontVariation = FontVariation.new()
+	variation.base_font = load(TITLE_FONT_PATH) as Font
+	if ResourceLoader.exists(EMOJI_FONT_PATH):
+		variation.fallbacks = [load(EMOJI_FONT_PATH) as Font]
+	_title_font = variation
+	return _title_font
 
 
 func _flat(color: Color, radius: int = 32, border_bottom: int = 0, border_color: Color = Color.TRANSPARENT, margin: float = 16.0) -> StyleBoxFlat:
@@ -320,7 +331,7 @@ func _update_hud(animate: bool) -> void:
 	if station.is_empty():
 		station_label.text = LevelManager.game_title
 	else:
-		station_label.text = "Station %d · %s" % [station_index + 1, str(station["name_al"])]
+		station_label.text = "Stacioni %d · %s" % [station_index + 1, str(station["name_al"])]
 	var learned: int = LevelManager.get_learned_count()
 	journey_progress.max_value = float(LevelManager.total_letters)
 	if _progress_tween != null and _progress_tween.is_valid():
@@ -398,7 +409,7 @@ func _on_voice_missing(path: String) -> void:
 	if path == "" or not _missing_voice_paths.is_empty():
 		return
 	_missing_voice_paths[path] = true
-	_show_toast("🎙 Röstinspelningar saknas ännu (t.ex. %s).\nLägg filer i res://audio/ – se audio/README.md" % path.get_file())
+	_show_toast("🎙 Regjistrimet e zërit do të shtohen së shpejti.")
 
 
 func _show_toast(text: String) -> void:
@@ -423,8 +434,7 @@ func _show_start() -> void:
 	start_panel.visible = true
 	_loading_time = 0.0
 	_loading_done = false
-	if ResourceLoader.exists(TITLE_FONT_PATH):
-		_title_font = load(TITLE_FONT_PATH) as Font
+	_title_font = _get_title_font()
 
 	loading_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
 	var fill: StyleBoxFlat = _flat(Color("ffa62b"), 31, 0, Color.TRANSPARENT, 0.0)
@@ -532,17 +542,12 @@ func _on_play_pressed() -> void:
 func _refresh_map() -> void:
 	map_title.text = LevelManager.game_title
 	map_subtitle.text = LevelManager.game_subtitle
-	map_progress_label.text = "🔤 %d / %d bokstäver     ⭐ %d" % [
+	map_progress_label.text = "🔤 %d / %d shkronja     ⭐ %d" % [
 		LevelManager.get_learned_count(), LevelManager.total_letters, LevelManager.collected_stars]
 	_clear_children(station_list)
 	for i in LevelManager.stations.size():
 		if i > 0:
-			var path: Label = Label.new()
-			path.text = "•  •  •"
-			path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			path.add_theme_color_override("font_color", COLOR_PRIMARY.darkened(0.1))
-			path.add_theme_font_size_override("font_size", 40)
-			station_list.add_child(path)
+			station_list.add_child(_make_path_dots(i))
 		var btn: Button = _make_station_button(i)
 		station_list.add_child(btn)
 		btn.modulate.a = 0.0
@@ -551,31 +556,185 @@ func _refresh_map() -> void:
 		tw.tween_property(btn, "modulate:a", 1.0, 0.25)
 
 
+func _style_map_header() -> void:
+	var font: Font = _get_title_font()
+	if font != null:
+		map_title.add_theme_font_override("font", font)
+		map_subtitle.add_theme_font_override("font", font)
+	map_title.add_theme_font_size_override("font_size", 104)
+	map_title.add_theme_color_override("font_color", COLOR_ACCENT)
+	map_title.add_theme_color_override("font_outline_color", Color.WHITE)
+	map_title.add_theme_constant_override("outline_size", 28)
+	map_title.add_theme_color_override("font_shadow_color", Color(0.05, 0.2, 0.45, 0.35))
+	map_title.add_theme_constant_override("shadow_offset_y", 8)
+	map_subtitle.add_theme_font_size_override("font_size", 46)
+	map_subtitle.add_theme_color_override("font_color", Color("8a4b14"))
+	var banner: StyleBoxFlat = _flat(Color("fff3d6"), 40, 8, Color("e0a100"), 14.0)
+	banner.content_margin_left = 40.0
+	banner.content_margin_right = 40.0
+	map_subtitle.add_theme_stylebox_override("normal", banner)
+	map_subtitle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	map_subtitle.autowrap_mode = TextServer.AUTOWRAP_OFF
+	map_progress_label.add_theme_font_size_override("font_size", 42)
+	map_progress_label.add_theme_color_override("font_color", Color.WHITE)
+	var pill: StyleBoxFlat = _flat(Color(0.12, 0.42, 0.2, 0.82), 34, 0, Color.TRANSPARENT, 12.0)
+	pill.content_margin_left = 34.0
+	pill.content_margin_right = 34.0
+	map_progress_label.add_theme_stylebox_override("normal", pill)
+	map_progress_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	map_progress_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+
+
+func _make_path_dots(index: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in 4:
+		var dot: Label = Label.new()
+		dot.text = "●"
+		dot.add_theme_font_size_override("font_size", 30)
+		dot.add_theme_color_override("font_color", Color(str(CHIP_COLORS[(index * 2 + k) % CHIP_COLORS.size()])))
+		dot.add_theme_color_override("font_outline_color", Color.WHITE)
+		dot.add_theme_constant_override("outline_size", 10)
+		row.add_child(dot)
+	return row
+
+
 func _make_station_button(index: int) -> Button:
 	var station: Dictionary = LevelManager.get_station(index)
 	var playable: bool = LevelManager.is_station_playable(index)
 	var unlocked: bool = LevelManager.is_station_unlocked(index)
 	var stars: int = LevelManager.get_station_stars(index)
-	var status: String
-	if not playable:
-		status = "🚧 Kommer snart"
-	elif not unlocked:
-		status = "🔒 Klara förra stationen"
-	elif stars > 0:
-		status = _stars_text(stars)
-	else:
-		status = "▶ Spela!"
-	var bg: Color = station["color"] if unlocked else COLOR_LOCKED
-	var lines: Array = [
-		"Station %d · %s" % [index + 1, str(station["name_al"])],
-		"%s   (%s)" % [str(station["preview"]), str(station["name_sv"])],
-		status,
-	]
-	var btn: Button = _make_card_button(lines, [52, 40, 46], bg, Vector2(820, 220))
+	var base: Color = station["color"]
+	var bg: Color = base if unlocked else base.lerp(Color("e9eef4"), 0.45)
+	var font: Font = _get_title_font()
+
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = Vector2(940, 236)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if index % 2 == 0 else Control.SIZE_SHRINK_END
+	btn.focus_mode = Control.FOCUS_NONE
+	var card: StyleBoxFlat = _flat(bg, 52, 14, bg.darkened(0.3), 0.0)
+	card.border_width_left = 6
+	card.border_width_right = 6
+	card.border_width_top = 6
+	card.border_color = Color.WHITE if unlocked else Color(1, 1, 1, 0.7)
+	card.border_width_bottom = 14
+	card.shadow_color = Color(0.05, 0.2, 0.1, 0.25)
+	card.shadow_size = 12
+	card.shadow_offset = Vector2(0, 8)
+	var pressed: StyleBoxFlat = card.duplicate() as StyleBoxFlat
+	pressed.bg_color = bg.darkened(0.08)
+	pressed.shadow_offset = Vector2(0, 2)
+	for state in ["normal", "hover", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(state, card)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("hover_pressed", pressed)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["margin_left", "margin_right"]:
+		margin.add_theme_constant_override(side, 26)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	btn.add_child(margin)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 22)
+	margin.add_child(row)
+
+	# rund ikon
+	var icon_box: PanelContainer = PanelContainer.new()
+	icon_box.custom_minimum_size = Vector2(160, 160)
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_box.add_theme_stylebox_override("panel", _flat(Color(1, 1, 1, 0.92), 80, 8, bg.darkened(0.2), 0.0))
+	var icon: Label = Label.new()
+	icon.text = str(station["emoji"])
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon.add_theme_font_size_override("font_size", 92)
+	icon_box.add_child(icon)
+	row.add_child(icon_box)
+
+	# namn och bokstäver
+	var info: VBoxContainer = VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_theme_constant_override("separation", 4)
+	row.add_child(info)
+	var tag: Label = Label.new()
+	tag.text = "STACIONI %d" % (index + 1)
+	tag.add_theme_font_size_override("font_size", 32)
+	tag.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	tag.add_theme_color_override("font_outline_color", bg.darkened(0.45))
+	tag.add_theme_constant_override("outline_size", 8)
+	var title: Label = Label.new()
+	title.text = str(station["name_al"])
+	title.add_theme_font_size_override("font_size", 68)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.add_theme_color_override("font_outline_color", bg.darkened(0.5))
+	title.add_theme_constant_override("outline_size", 18)
+	if font != null:
+		tag.add_theme_font_override("font", font)
+		title.add_theme_font_override("font", font)
+	info.add_child(tag)
+	info.add_child(title)
+	var chips: HBoxContainer = HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 8)
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var letters: PackedStringArray = str(station["preview"]).split(" ", false)
+	for k in letters.size():
+		var chip: Label = Label.new()
+		chip.text = letters[k]
+		var chip_color: Color = Color(str(CHIP_COLORS[(index + k) % CHIP_COLORS.size()]))
+		if not unlocked:
+			chip_color = chip_color.lerp(Color("c9d1dc"), 0.5)
+		chip.add_theme_stylebox_override("normal", _flat(chip_color, 16, 5, chip_color.darkened(0.3), 6.0))
+		chip.add_theme_font_size_override("font_size", 38)
+		chip.add_theme_color_override("font_color", Color.WHITE)
+		chip.custom_minimum_size = Vector2(62, 0)
+		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if font != null:
+			chip.add_theme_font_override("font", font)
+		chips.add_child(chip)
+	info.add_child(chips)
+
+	# status till höger
+	var status: Label = Label.new()
+	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.custom_minimum_size = Vector2(150, 0)
+	if not playable:
+		status.text = "🚧\nSë shpejti"
+		status.add_theme_font_size_override("font_size", 34)
+	elif not unlocked:
+		status.text = "🔒"
+		status.add_theme_font_size_override("font_size", 80)
+	elif stars > 0:
+		status.text = "⭐".repeat(stars) + "\nLuaj sërish"
+		status.add_theme_font_size_override("font_size", 40)
+	else:
+		status.text = "▶\nLuaj!"
+		status.add_theme_font_size_override("font_size", 48)
+	status.add_theme_color_override("font_color", Color.WHITE)
+	status.add_theme_color_override("font_outline_color", bg.darkened(0.45))
+	status.add_theme_constant_override("outline_size", 10)
+	if font != null:
+		status.add_theme_font_override("font", font)
+	row.add_child(status)
+
 	btn.disabled = not unlocked
 	if unlocked:
 		btn.pressed.connect(_start_station.bind(index))
+		if stars == 0:
+			btn.pivot_offset = btn.custom_minimum_size * 0.5
+			var pulse: Tween = create_tween().set_loops()
+			pulse.tween_property(btn, "scale", Vector2(1.03, 1.03), 0.6).set_trans(Tween.TRANS_SINE)
+			pulse.tween_property(btn, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE)
+			btn.tree_exiting.connect(pulse.kill)
 	return btn
 
 
@@ -617,13 +776,13 @@ func _show_discover_letter() -> void:
 	_switch_panel(discover_panel)
 	var entry: Dictionary = station_letters[discover_index]
 	var letter: String = str(entry["letter"])
-	discover_counter.text = "Bokstav %d av %d" % [discover_index + 1, station_letters.size()]
+	discover_counter.text = "Shkronja %d nga %d" % [discover_index + 1, station_letters.size()]
 	letter_button.text = "%s %s" % [letter, letter.to_lower()]
 	word_label.text = _highlight_word(str(entry["word_al"]), letter)
-	translation_label.text = "På svenska: %s" % str(entry["word_sv"])
+	translation_label.visible = false
 	hint_label.text = "🗣 %s" % str(entry["phonetic_hint"])
 	_set_image(entry, image_holder, image_rect, image_fallback)
-	next_button.text = "Nästa ▶" if discover_index < station_letters.size() - 1 else "Till frågorna ▶"
+	next_button.text = "Tjetra ▶" if discover_index < station_letters.size() - 1 else "Te pyetjet ▶"
 	LevelManager.mark_letter_learned(letter)
 	_bounce(letter_button, 1.12)
 	AudioManager.play_voice(str(entry["audio_letter_path"]), str(entry["letter_name"]))
@@ -678,9 +837,9 @@ func _show_quiz_question() -> void:
 	quiz_locked = false
 	quiz_first_try = true
 	var target: Dictionary = quiz_queue[quiz_index]
-	quiz_counter.text = "Fråga %d av %d" % [quiz_index + 1, quiz_queue.size()]
-	question_label.text = "Vilket ord börjar på bokstaven  %s ?" % str(target["letter"])
-	quiz_feedback.text = "Tryck på rätt bild!"
+	quiz_counter.text = "Pyetja %d nga %d" % [quiz_index + 1, quiz_queue.size()]
+	question_label.text = "Cila fjalë fillon me shkronjën  %s ?" % str(target["letter"])
+	quiz_feedback.text = "Prek figurën e duhur!"
 	quiz_feedback.add_theme_color_override("font_color", COLOR_TEXT)
 	_clear_children(options_grid)
 	var options: Array[Dictionary] = LevelManager.get_quiz_options(station_index, target, 4)
@@ -748,7 +907,7 @@ func _on_option_pressed(btn: Button, option: Dictionary, target: Dictionary) -> 
 			_fly_star(btn.global_position + btn.size * 0.5)
 		else:
 			score += 50
-		quiz_feedback.text = "Rätt! %s börjar på %s 🎉" % [str(option["word_al"]), str(target["letter"])]
+		quiz_feedback.text = "Saktë! %s fillon me %s 🎉" % [str(option["word_al"]), str(target["letter"])]
 		quiz_feedback.add_theme_color_override("font_color", COLOR_GOOD_TEXT)
 		AudioManager.play_voice(str(option["audio_word_path"]), str(option["word_al"]))
 		var session: int = _session_id
@@ -767,7 +926,7 @@ func _on_option_pressed(btn: Button, option: Dictionary, target: Dictionary) -> 
 		btn.disabled = true
 		_shake(btn)
 		AudioManager.play_sfx("wrong")
-		quiz_feedback.text = "Nej – %s börjar på %s. Försök igen!" % [str(option["word_al"]), str(option["letter"])]
+		quiz_feedback.text = "Jo – %s fillon me %s. Provo përsëri!" % [str(option["word_al"]), str(option["letter"])]
 		quiz_feedback.add_theme_color_override("font_color", COLOR_ACCENT)
 
 
@@ -798,9 +957,9 @@ func _show_build_word() -> void:
 	build_progress = 0
 	var word: Dictionary = build_words[build_index]
 	build_target.assign(word["tiles"])
-	build_counter.text = "Ord %d av %d" % [build_index + 1, build_words.size()]
-	build_prompt.text = "Bygg det albanska ordet för: %s" % str(word["word_sv"])
-	build_feedback.text = "Tryck på bokstäverna i rätt ordning."
+	build_counter.text = "Fjala %d nga %d" % [build_index + 1, build_words.size()]
+	build_prompt.text = "Ndërto fjalën për figurën!"
+	build_feedback.text = "Prek shkronjat sipas radhës."
 	build_feedback.add_theme_color_override("font_color", COLOR_TEXT)
 	_set_image(word, build_image_holder, build_image_rect, build_image_fallback)
 
@@ -858,9 +1017,9 @@ func _on_tile_pressed(tile: Button) -> void:
 		_shake(tile)
 		_flash(tile, COLOR_BAD)
 		if build_word_mistakes >= 3:
-			build_feedback.text = "Tips: nästa bokstav är  %s" % expected
+			build_feedback.text = "Ndihmë: shkronja tjetër është  %s" % expected
 		else:
-			build_feedback.text = "Inte riktigt – vilken bokstav kommer nu?"
+			build_feedback.text = "Jo tamam – cila shkronjë vjen tani?"
 		build_feedback.add_theme_color_override("font_color", COLOR_ACCENT)
 
 
@@ -872,7 +1031,7 @@ func _on_build_word_complete() -> void:
 	if build_word_mistakes == 0:
 		LevelManager.add_collected_stars(1)
 		_fly_star(slots_row.global_position + slots_row.size * 0.5)
-	build_feedback.text = "🎉 %s = %s" % [str(word["word_al"]), str(word["word_sv"])]
+	build_feedback.text = "🎉 Bravo! %s" % str(word["word_al"])
 	build_feedback.add_theme_color_override("font_color", COLOR_GOOD_TEXT)
 	for i in slot_labels.size():
 		var slot: Label = slot_labels[i]
@@ -916,19 +1075,19 @@ func _show_result(stars: int) -> void:
 	var session: int = _session_id
 	result_overlay.visible = true
 	result_overlay.modulate.a = 0.0
-	result_title.text = "Bravo! Station %d klar!" % (station_index + 1)
-	score_label.text = "Poäng: %d" % score
+	result_title.text = "Bravo! Stacioni %d u krye!" % (station_index + 1)
+	score_label.text = "Pikë: %d" % score
 	var letters: PackedStringArray = PackedStringArray()
 	for entry in station_letters:
 		letters.append(str(entry["letter"]))
-	var message: String = "Du kan nu bokstäverna %s" % ", ".join(letters)
+	var message: String = "Tani i di shkronjat: %s" % ", ".join(letters)
 	var next_index: int = station_index + 1
 	var next_unlocked: bool = LevelManager.is_station_unlocked(next_index)
 	next_station_button.visible = next_unlocked
 	if not next_unlocked and not LevelManager.get_station(next_index).is_empty():
-		message += "\n🚧 Nästa station kommer snart!"
+		message += "\n🚧 Stacioni tjetër vjen së shpejti!"
 	elif LevelManager.get_station(next_index).is_empty():
-		message += "\n🏁 Du har nått slutet av resan!"
+		message += "\n🏁 Arrite në fund të udhëtimit!"
 	result_message.text = message
 
 	var star_nodes: Array[Label] = [star_1, star_2, star_3]

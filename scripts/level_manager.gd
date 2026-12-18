@@ -85,6 +85,7 @@ func _normalize_station(raw: Dictionary) -> Dictionary:
 		"color": Color.from_string(str(raw.get("color", "")), DEFAULT_COLOR),
 		"coming_soon": bool(raw.get("coming_soon", false)),
 		"preview": preview,
+		"emoji": str(raw.get("emoji", "📍")),
 		"letters": letters,
 		"build_words": build_words,
 	}
