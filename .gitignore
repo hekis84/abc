@@ -1,0 +1,15 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+
+# Exporter
+/build/
+*.apk
+*.aab
+*.idsig
+export_credentials.cfg
+
+# OS
+.DS_Store
+Thumbs.db

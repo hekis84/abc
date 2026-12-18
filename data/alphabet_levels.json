@@ -1,0 +1,134 @@
+{
+  "game_title": "Udhëtimi i ABC-së",
+  "game_subtitle": "Res genom det albanska alfabetet",
+  "total_letters": 36,
+  "stations": [
+    {
+      "id": "station_1",
+      "name_al": "Fshati",
+      "name_sv": "Byn",
+      "color": "#ffb703",
+      "letters": [
+        {
+          "letter": "A",
+          "letter_name": "a",
+          "word_al": "Ari",
+          "word_sv": "Björn",
+          "emoji": "🐻",
+          "color": "#e9a46a",
+          "phonetic_hint": "Öppet a som i 'katt' – alltid samma ljud.",
+          "image_path": "res://images/letters/ari.png",
+          "audio_letter_path": "res://audio/letters/a.ogg",
+          "audio_word_path": "res://audio/words/ari.ogg"
+        },
+        {
+          "letter": "B",
+          "letter_name": "bë",
+          "word_al": "Bletë",
+          "word_sv": "Bi",
+          "emoji": "🐝",
+          "color": "#ffd60a",
+          "phonetic_hint": "Som svenskt b i 'boll'. Ë:et på slutet hörs knappt.",
+          "image_path": "res://images/letters/blete.png",
+          "audio_letter_path": "res://audio/letters/b.ogg",
+          "audio_word_path": "res://audio/words/blete.ogg"
+        },
+        {
+          "letter": "C",
+          "letter_name": "cë",
+          "word_al": "Cjap",
+          "word_sv": "Bock (getabock)",
+          "emoji": "🐐",
+          "color": "#a3b18a",
+          "phonetic_hint": "Uttalas 'ts' – som zz i 'pizza'.",
+          "image_path": "res://images/letters/cjap.png",
+          "audio_letter_path": "res://audio/letters/c.ogg",
+          "audio_word_path": "res://audio/words/cjap.ogg"
+        },
+        {
+          "letter": "Ç",
+          "letter_name": "çë",
+          "word_al": "Çelës",
+          "word_sv": "Nyckel",
+          "emoji": "🔑",
+          "color": "#f4a261",
+          "phonetic_hint": "Uttalas 'tch' – som engelskans ch i 'chips'.",
+          "image_path": "res://images/letters/celes.png",
+          "audio_letter_path": "res://audio/letters/c_cedilla.ogg",
+          "audio_word_path": "res://audio/words/celes.ogg"
+        }
+      ],
+      "build_words": [
+        { "letter_ref": "A", "tiles": ["A", "R", "I"] },
+        { "letter_ref": "C", "tiles": ["C", "J", "A", "P"] }
+      ]
+    },
+    {
+      "id": "station_2",
+      "name_al": "Bregdeti",
+      "name_sv": "Kusten",
+      "color": "#48cae4",
+      "letters": [
+        {
+          "letter": "D",
+          "letter_name": "dë",
+          "word_al": "Det",
+          "word_sv": "Hav",
+          "emoji": "🌊",
+          "color": "#4cc9f0",
+          "phonetic_hint": "Som svenskt d i 'dag'.",
+          "image_path": "res://images/letters/det.png",
+          "audio_letter_path": "res://audio/letters/d.ogg",
+          "audio_word_path": "res://audio/words/det.ogg"
+        },
+        {
+          "letter": "Dh",
+          "letter_name": "dhë",
+          "word_al": "Dhëmb",
+          "word_sv": "Tand",
+          "emoji": "🦷",
+          "color": "#bde0fe",
+          "phonetic_hint": "Mjukt 'th' som i engelskans 'this' – tungan mellan tänderna. Dh är en egen bokstav!",
+          "image_path": "res://images/letters/dhemb.png",
+          "audio_letter_path": "res://audio/letters/dh.ogg",
+          "audio_word_path": "res://audio/words/dhemb.ogg"
+        },
+        {
+          "letter": "E",
+          "letter_name": "e",
+          "word_al": "Elefant",
+          "word_sv": "Elefant",
+          "emoji": "🐘",
+          "color": "#adb5bd",
+          "phonetic_hint": "Öppet e, nästan som ä i 'säng'.",
+          "image_path": "res://images/letters/elefant.png",
+          "audio_letter_path": "res://audio/letters/e.ogg",
+          "audio_word_path": "res://audio/words/elefant.ogg"
+        },
+        {
+          "letter": "Ë",
+          "letter_name": "ë",
+          "word_al": "Ëmbëlsirë",
+          "word_sv": "Efterrätt / tårta",
+          "emoji": "🍰",
+          "color": "#ffafcc",
+          "phonetic_hint": "Kort, svagt ljud som e:et i 'gosse'. I slutet av ord hörs det knappt.",
+          "image_path": "res://images/letters/embelsire.png",
+          "audio_letter_path": "res://audio/letters/e_umlaut.ogg",
+          "audio_word_path": "res://audio/words/embelsire.ogg"
+        }
+      ],
+      "build_words": [
+        { "letter_ref": "D", "tiles": ["D", "E", "T"] },
+        { "letter_ref": "Dh", "tiles": ["DH", "Ë", "M", "B"] }
+      ]
+    },
+    { "id": "station_3", "name_al": "Pylli", "name_sv": "Skogen", "color": "#52b788", "coming_soon": true, "preview": "F G Gj H", "letters": [], "build_words": [] },
+    { "id": "station_4", "name_al": "Lumi", "name_sv": "Floden", "color": "#4895ef", "coming_soon": true, "preview": "I J K L Ll", "letters": [], "build_words": [] },
+    { "id": "station_5", "name_al": "Mali", "name_sv": "Berget", "color": "#8d99ae", "coming_soon": true, "preview": "M N Nj O", "letters": [], "build_words": [] },
+    { "id": "station_6", "name_al": "Liqeni", "name_sv": "Sjön", "color": "#00b4d8", "coming_soon": true, "preview": "P Q R Rr", "letters": [], "build_words": [] },
+    { "id": "station_7", "name_al": "Qyteti", "name_sv": "Staden", "color": "#f77f00", "coming_soon": true, "preview": "S Sh T Th", "letters": [], "build_words": [] },
+    { "id": "station_8", "name_al": "Kështjella", "name_sv": "Slottet", "color": "#9d4edd", "coming_soon": true, "preview": "U V X Xh", "letters": [], "build_words": [] },
+    { "id": "station_9", "name_al": "Ylli", "name_sv": "Stjärnan", "color": "#e63946", "coming_soon": true, "preview": "Y Z Zh", "letters": [], "build_words": [] }
+  ]
+}

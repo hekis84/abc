@@ -1,0 +1,161 @@
+# Udhëtimi i ABC-së 🇦🇱
+
+Ett lekfullt 2D-spel i Godot 4 (GDScript) för Android i stående läge (1080×1920) där man reser genom
+det albanska alfabetets 36 bokstäver. MVP:n innehåller två spelbara stationer (A–Ç och D–Ë) och sju
+låsta stationer ("Kommer snart") som täcker resten av alfabetet på kartan.
+
+Varje station har tre moment:
+
+1. **Upptäck & Lyssna**: jättestor bokstav (studsar när man trycker), ord med markerad startbokstav, översättning, uttalstips och knappen Lyssna.
+2. **Hitta rätt ord**: "Vilket ord börjar på bokstaven Dh?" med fyra stora bild/emoji-knappar. Rätt svar blir grönt och ger en flygande stjärna, fel svar blir rött och skakar.
+3. **Bygg ordet**: tryck på utblandade bokstavsbrickor i rätt ordning (t.ex. `DH-Ë-M-B`). Digrafer som DH är egna brickor, precis som i alfabetet.
+
+Därefter visas resultatet med 1–3 stjärnor (0–1 fel = 3, 2–4 fel = 2, fler = 1) och nästa station låses upp.
+
+## Mappstruktur
+
+```
+res://
+├── project.godot              # portrait 1080×1920, autoloads, GL Compatibility
+├── icon.svg
+├── data/
+│   └── alphabet_levels.json   # all speldata: stationer, bokstäver, ord, byggord
+├── scenes/
+│   └── Main.tscn              # hela spelet: HUD, 3 moment, karta, resultat
+├── scripts/
+│   ├── audio_manager.gd       # Autoload "AudioManager"
+│   ├── level_manager.gd       # Autoload "LevelManager" (data + sparning)
+│   └── main.gd                # spellogik och UI
+├── audio/
+│   ├── letters/  words/  sfx/ # lägg röstinspelningar här (se audio/README.md)
+└── images/
+    └── letters/               # lägg bilder här (se images/README.md)
+```
+
+## Nod-träd för `Main.tscn`
+
+Noder med `%` har *Access as Unique Name* på (används som `%Namn` i koden).
+"Full rect" = `layout_mode = 1`, `anchors_preset = 15` (anchor 0,0 → 1,1). Barn i containrar har `layout_mode = 2`.
+`size_flags` 3 = Fill + Expand, 4 = Shrink Center.
+
+```
+Main (Control, full rect, script main.gd)
+├── Background (ColorRect, full rect, mouse_filter Ignore, #FFF4E0)
+├── SafeMargin (MarginContainer, full rect, marginaler 32/56/32/40)
+│   └── Layout (VBoxContainer, separation 20)
+│       ├── %HUD (PanelContainer)
+│       │   └── HUDMargin (MarginContainer)
+│       │       └── HUDBox (VBoxContainer)
+│       │           ├── HUDTopRow (HBoxContainer)
+│       │           │   ├── %MapButton (Button 120×120, "🗺")
+│       │           │   ├── %StationLabel (Label, size_flags_h 3, ellips)
+│       │           │   ├── %StarsLabel (Label, min 170 bred)
+│       │           │   └── %MuteButton (Button 120×120, "🔊")
+│       │           └── ProgressRow (HBoxContainer)
+│       │               ├── %JourneyProgress (ProgressBar, h 44, size_flags_h 3, max 36)
+│       │               └── %ProgressLabel (Label "0 / 36")
+│       ├── %StepLabel (RichTextLabel, bbcode, fit_content) – "1. Upptäck › 2. Hitta ordet › 3. Bygg ordet"
+│       └── %Content (Control, size_flags_v 3)
+│           ├── %DiscoverPanel (VBoxContainer, full rect)
+│           │   ├── %DiscoverCounter (Label)
+│           │   ├── %LetterButton (Button 720×380, size_flags_h 4)
+│           │   ├── %ImageHolder (PanelContainer 560×320, size_flags_h 4)
+│           │   │   ├── %ImageRect (TextureRect, Keep Aspect Centered, dold tills bild finns)
+│           │   │   └── %ImageFallback (Label, emoji)
+│           │   ├── %WordLabel (RichTextLabel, bbcode – startbokstaven röd)
+│           │   ├── %TranslationLabel (Label)
+│           │   ├── %HintLabel (Label, autowrap)
+│           │   ├── DiscoverSpacer (Control, size_flags_v 3)
+│           │   └── DiscoverButtons (HBoxContainer)
+│           │       ├── %ListenButton (Button h 150, size_flags_h 3)
+│           │       └── %NextButton (Button h 150, size_flags_h 3)
+│           ├── %QuizPanel (VBoxContainer, full rect, dold)
+│           │   ├── %QuizCounter (Label)
+│           │   ├── QuestionRow (HBoxContainer)
+│           │   │   ├── %QuestionLabel (Label, size_flags_h 3, autowrap)
+│           │   │   └── %QuizListenButton (Button 140×140)
+│           │   ├── %OptionsGrid (GridContainer, columns 2, size_flags_v 3) – 4 knappar skapas i kod (min h 360)
+│           │   └── %QuizFeedback (Label)
+│           └── %BuildPanel (VBoxContainer, full rect, dold)
+│               ├── %BuildCounter (Label)
+│               ├── %BuildPrompt (Label)
+│               ├── %BuildImageHolder (PanelContainer 420×300)
+│               │   ├── %BuildImageRect (TextureRect)
+│               │   └── %BuildImageFallback (Label)
+│               ├── %SlotsRow (HBoxContainer, centrerad) – tomma rutor skapas i kod
+│               ├── TilesLabel (Label)
+│               ├── %TilesRow (HBoxContainer, centrerad) – brickor 140×160 skapas i kod
+│               ├── %BuildFeedback (Label)
+│               ├── BuildSpacer (Control, size_flags_v 3)
+│               └── %BuildListenButton (Button 640×150)
+├── %MapPanel (Control, full rect – ligger över spelet)
+│   ├── MapBackground (ColorRect, full rect, ljusblå)
+│   └── MapMargin (MarginContainer, full rect)
+│       └── MapBox (VBoxContainer)
+│           ├── MapHeaderRow (HBoxContainer): MapHeaderSpacer · %MapTitle · %MapMuteButton
+│           ├── %MapSubtitle (Label)
+│           ├── %MapProgressLabel (Label)
+│           └── MapScroll (ScrollContainer, size_flags_v 3, horisontell scroll av)
+│               └── %StationList (VBoxContainer, size_flags_h 3) – stationskort 820×220 i sicksack, skapas i kod
+├── %ResultOverlay (Control, full rect, dold)
+│   ├── Dim (ColorRect, full rect, svart 72 %, fångar klick)
+│   └── ResultCenter (CenterContainer, full rect)
+│       └── %ResultCard (PanelContainer, min bredd 900)
+│           └── ResultMargin → ResultBox (VBoxContainer)
+│               ├── %ResultTitle
+│               ├── StarsRow (HBoxContainer): %Star1 %Star2 %Star3 (Label 190×190)
+│               ├── %ScoreLabel
+│               ├── %ResultMessage
+│               ├── %NextStationButton (Button h 150)
+│               └── %ToMapButton (Button h 150)
+└── %Toast (Label, bottom wide, dold) – t.ex. "Inspelning saknas ännu"
+```
+
+All styling (färger, rundade knappar med "3D-kant", typsnittsstorlekar) sätts i `main.gd` (`_apply_theme`
+och `_style_static_ui`), så scenen har inga extra resursfiler.
+
+## Project Settings (redan satta i `project.godot`)
+
+| Inställning | Värde |
+|---|---|
+| `display/window/size/viewport_width` / `viewport_height` | `1080` / `1920` |
+| `display/window/size/window_width_override` / `window_height_override` | `540` / `960` (bara för att testa på datorn) |
+| `display/window/stretch/mode` | `canvas_items` |
+| `display/window/stretch/aspect` | `expand` (fyller ut på långa telefoner) |
+| `display/window/handheld/orientation` | `1` = Portrait |
+| `application/config/quit_on_go_back` | `false` (Android-bakåt går till kartan i stället) |
+| `input_devices/pointing/emulate_touch_from_mouse` | `true` |
+| `audio/general/text_to_speech` | `true` (TTS som reserv om albansk röst finns) |
+| `rendering/renderer/rendering_method(.mobile)` | `gl_compatibility` |
+| `rendering/textures/vram_compression/import_etc2_astc` | `true` (krävs för Android-export) |
+| Autoload | `AudioManager` → `res://scripts/audio_manager.gd`, `LevelManager` → `res://scripts/level_manager.gd` |
+
+**Android-export:** Project → Export → Add… → Android. Sätt `package/unique_name` till `com.rugovani.abc`,
+`screen/orientation` blir Portrait från projektet. Under fliken **Resources** → *Filters to export non-resource
+files*: lägg till `*.json` så att `data/alphabet_levels.json` följer med i APK:n.
+
+## Lägga till fler stationer
+
+Ta bort `"coming_soon": true` på en station i `data/alphabet_levels.json` och fyll i `letters` och
+`build_words` på samma sätt som station 1 och 2. Ingen kod behöver ändras.
+
+`build_words` refererar till en bokstav med `letter_ref` och anger brickorna:
+`{ "letter_ref": "Dh", "tiles": ["DH", "Ë", "M", "B"] }`.
+
+## Checklista – testa direkt
+
+1. Öppna mappen i Godot 4.3 eller senare (Import → välj `project.godot`).
+2. Kontrollera att **Project Settings → Globals → Autoload** visar `AudioManager` och `LevelManager`.
+3. Tryck **F5**. Kartan ska visas med Station 1 upplåst och Station 2 låst 🔒.
+4. Station 1: tryck på den stora bokstaven (studs + vickning) och på **Lyssna**. Utan ljudfiler ska en notis "Inspelning saknas ännu" visas, utan krasch.
+5. Bläddra igenom A, B, C, Ç. Progress-baren i toppen ska öka (1/36 → 4/36).
+6. Frågorna: svara fel en gång (röd + skakning) och rätt en gång (grön + stjärna som flyger till ⭐-räknaren).
+7. Bygg ordet: tryck på en fel bricka (skakar), sedan rätt ordning `A-R-I` och `C-J-A-P`.
+8. Resultatet ska visa 1–3 stjärnor med animation. **Nästa station** öppnar Station 2. Testa `DH-Ë-M-B`.
+9. Gå tillbaka till kartan: stjärnbetyget syns på stationskorten. Starta om spelet – framstegen finns kvar (`user://progress.json`).
+10. Testa 🔇: allt ljud tystnar och inställningen sparas.
+11. Lägg en valfri `.ogg` som `audio/letters/a.ogg` och kontrollera att den spelas på bokstaven A.
+12. Exportera till Android (se ovan) och testa på telefon: stående läge, stora touchytor, bakåtknappen tar dig till kartan.
+
+Nollställa framsteg under test: radera `user://progress.json` (Project → Open User Data Folder) eller anropa
+`LevelManager.reset_progress()`.

@@ -1,0 +1,926 @@
+extends Control
+## Huvudscen för "Udhëtimi i ABC-së".
+## Flöde per station: Karta → 1. Upptäck & Lyssna → 2. Hitta rätt ord → 3. Bygg ordet → Resultat.
+
+enum Screen { MAP, DISCOVER, QUIZ, BUILD, RESULT }
+
+const COLOR_HUD: Color = Color("3a86ff")
+const COLOR_PRIMARY: Color = Color("3a86ff")
+const COLOR_SECONDARY: Color = Color("ffbe0b")
+const COLOR_ACCENT: Color = Color("e63946")
+const COLOR_GOOD: Color = Color("8ee4af")
+const COLOR_GOOD_TEXT: Color = Color("2b9348")
+const COLOR_BAD: Color = Color("ff9aa2")
+const COLOR_TEXT: Color = Color("1d2b3a")
+const COLOR_MUTED_TEXT: Color = Color("5c6b7a")
+const COLOR_CARD: Color = Color("ffffff")
+const COLOR_TILE: Color = Color("ffd6a5")
+const COLOR_LOCKED: Color = Color("c9d1dc")
+const STEP_NAMES: Array = ["Upptäck", "Hitta ordet", "Bygg ordet"]
+const MAX_TILES: int = 6
+
+@onready var hud: PanelContainer = %HUD
+@onready var map_button: Button = %MapButton
+@onready var station_label: Label = %StationLabel
+@onready var stars_label: Label = %StarsLabel
+@onready var mute_button: Button = %MuteButton
+@onready var journey_progress: ProgressBar = %JourneyProgress
+@onready var progress_label: Label = %ProgressLabel
+@onready var step_label: RichTextLabel = %StepLabel
+
+@onready var discover_panel: VBoxContainer = %DiscoverPanel
+@onready var discover_counter: Label = %DiscoverCounter
+@onready var letter_button: Button = %LetterButton
+@onready var image_holder: PanelContainer = %ImageHolder
+@onready var image_rect: TextureRect = %ImageRect
+@onready var image_fallback: Label = %ImageFallback
+@onready var word_label: RichTextLabel = %WordLabel
+@onready var translation_label: Label = %TranslationLabel
+@onready var hint_label: Label = %HintLabel
+@onready var listen_button: Button = %ListenButton
+@onready var next_button: Button = %NextButton
+
+@onready var quiz_panel: VBoxContainer = %QuizPanel
+@onready var quiz_counter: Label = %QuizCounter
+@onready var question_label: Label = %QuestionLabel
+@onready var quiz_listen_button: Button = %QuizListenButton
+@onready var options_grid: GridContainer = %OptionsGrid
+@onready var quiz_feedback: Label = %QuizFeedback
+
+@onready var build_panel: VBoxContainer = %BuildPanel
+@onready var build_counter: Label = %BuildCounter
+@onready var build_prompt: Label = %BuildPrompt
+@onready var build_image_holder: PanelContainer = %BuildImageHolder
+@onready var build_image_rect: TextureRect = %BuildImageRect
+@onready var build_image_fallback: Label = %BuildImageFallback
+@onready var slots_row: HBoxContainer = %SlotsRow
+@onready var tiles_row: HBoxContainer = %TilesRow
+@onready var build_feedback: Label = %BuildFeedback
+@onready var build_listen_button: Button = %BuildListenButton
+
+@onready var map_panel: Control = %MapPanel
+@onready var map_title: Label = %MapTitle
+@onready var map_subtitle: Label = %MapSubtitle
+@onready var map_progress_label: Label = %MapProgressLabel
+@onready var map_mute_button: Button = %MapMuteButton
+@onready var station_list: VBoxContainer = %StationList
+
+@onready var result_overlay: Control = %ResultOverlay
+@onready var result_card: PanelContainer = %ResultCard
+@onready var result_title: Label = %ResultTitle
+@onready var star_1: Label = %Star1
+@onready var star_2: Label = %Star2
+@onready var star_3: Label = %Star3
+@onready var score_label: Label = %ScoreLabel
+@onready var result_message: Label = %ResultMessage
+@onready var next_station_button: Button = %NextStationButton
+@onready var to_map_button: Button = %ToMapButton
+@onready var toast_label: Label = %Toast
+
+var current_screen: Screen = Screen.MAP
+var station_index: int = -1
+var station_letters: Array[Dictionary] = []
+var mistakes: int = 0
+var score: int = 0
+
+var discover_index: int = 0
+
+var quiz_queue: Array[Dictionary] = []
+var quiz_index: int = 0
+var quiz_locked: bool = false
+var quiz_first_try: bool = true
+
+var build_words: Array[Dictionary] = []
+var build_index: int = 0
+var build_target: Array[String] = []
+var build_progress: int = 0
+var build_word_mistakes: int = 0
+var build_locked: bool = false
+var slot_labels: Array[Label] = []
+
+var _session_id: int = 0
+var _toast_tween: Tween
+var _progress_tween: Tween
+var _missing_voice_paths: Dictionary = {}
+
+
+func _ready() -> void:
+	_apply_theme()
+	_style_static_ui()
+	_connect_signals()
+	AudioManager.set_muted(LevelManager.muted)
+	_update_mute_buttons()
+	_update_hud(false)
+	_go_to_map(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if current_screen == Screen.MAP:
+			get_tree().quit()
+		else:
+			_go_to_map()
+
+
+# ======================================================================
+# Utseende
+# ======================================================================
+
+func _apply_theme() -> void:
+	var t: Theme = Theme.new()
+	t.default_font_size = 44
+	t.set_color("font_color", "Label", COLOR_TEXT)
+	t.set_color("default_color", "RichTextLabel", COLOR_TEXT)
+	t.set_font_size("normal_font_size", "RichTextLabel", 44)
+	t.set_font_size("bold_font_size", "RichTextLabel", 44)
+	t.set_stylebox("panel", "PanelContainer", _flat(COLOR_CARD, 40, 0, Color.TRANSPARENT, 0.0))
+	t.set_stylebox("background", "ProgressBar", _flat(Color(1, 1, 1, 0.35), 22, 0, Color.TRANSPARENT, 0.0))
+	t.set_stylebox("fill", "ProgressBar", _flat(COLOR_SECONDARY, 22, 0, Color.TRANSPARENT, 0.0))
+	var grabber: StyleBoxFlat = _flat(Color(0.23, 0.53, 1.0, 0.7), 10, 0, Color.TRANSPARENT, 0.0)
+	grabber.content_margin_left = 14.0
+	grabber.content_margin_right = 14.0
+	t.set_stylebox("grabber", "VScrollBar", grabber)
+	t.set_stylebox("scroll", "VScrollBar", _flat(Color(1, 1, 1, 0.25), 10, 0, Color.TRANSPARENT, 0.0))
+	theme = t
+
+
+func _style_static_ui() -> void:
+	hud.add_theme_stylebox_override("panel", _flat(COLOR_HUD, 40, 10, COLOR_HUD.darkened(0.25), 0.0))
+	for label in [station_label, stars_label, progress_label]:
+		var l: Label = label
+		l.add_theme_color_override("font_color", Color.WHITE)
+	station_label.add_theme_font_size_override("font_size", 46)
+	stars_label.add_theme_font_size_override("font_size", 50)
+	progress_label.add_theme_font_size_override("font_size", 40)
+	_style_button(map_button, COLOR_SECONDARY, COLOR_TEXT, 60)
+	_style_button(mute_button, COLOR_SECONDARY, COLOR_TEXT, 60)
+	_style_button(map_mute_button, COLOR_SECONDARY, COLOR_TEXT, 60)
+
+	discover_counter.add_theme_color_override("font_color", COLOR_MUTED_TEXT)
+	discover_counter.add_theme_font_size_override("font_size", 38)
+	_style_button(letter_button, COLOR_CARD, COLOR_PRIMARY, 250)
+	letter_button.add_theme_color_override("font_hover_color", COLOR_PRIMARY)
+	letter_button.add_theme_color_override("font_pressed_color", COLOR_ACCENT)
+	letter_button.resized.connect(func() -> void: letter_button.pivot_offset = letter_button.size * 0.5)
+	image_fallback.add_theme_font_size_override("font_size", 190)
+	word_label.add_theme_font_size_override("normal_font_size", 104)
+	translation_label.add_theme_font_size_override("font_size", 54)
+	hint_label.add_theme_font_size_override("font_size", 40)
+	hint_label.add_theme_color_override("font_color", COLOR_MUTED_TEXT)
+	_style_button(listen_button, COLOR_SECONDARY, COLOR_TEXT, 52)
+	_style_button(next_button, COLOR_PRIMARY, Color.WHITE, 52)
+
+	quiz_counter.add_theme_color_override("font_color", COLOR_MUTED_TEXT)
+	quiz_counter.add_theme_font_size_override("font_size", 38)
+	question_label.add_theme_font_size_override("font_size", 60)
+	quiz_feedback.add_theme_font_size_override("font_size", 46)
+	_style_button(quiz_listen_button, COLOR_SECONDARY, COLOR_TEXT, 60)
+
+	build_counter.add_theme_color_override("font_color", COLOR_MUTED_TEXT)
+	build_counter.add_theme_font_size_override("font_size", 38)
+	build_prompt.add_theme_font_size_override("font_size", 54)
+	build_image_fallback.add_theme_font_size_override("font_size", 160)
+	build_feedback.add_theme_font_size_override("font_size", 46)
+	_style_button(build_listen_button, COLOR_SECONDARY, COLOR_TEXT, 50)
+
+	map_title.add_theme_font_size_override("font_size", 82)
+	map_title.add_theme_color_override("font_color", COLOR_ACCENT)
+	map_subtitle.add_theme_font_size_override("font_size", 44)
+	map_progress_label.add_theme_font_size_override("font_size", 44)
+	map_progress_label.add_theme_color_override("font_color", COLOR_PRIMARY.darkened(0.3))
+
+	result_card.add_theme_stylebox_override("panel", _flat(COLOR_CARD, 56, 12, Color("e0e6ee"), 0.0))
+	result_title.add_theme_font_size_override("font_size", 74)
+	result_title.add_theme_color_override("font_color", COLOR_ACCENT)
+	for star in [star_1, star_2, star_3]:
+		var s: Label = star
+		s.add_theme_font_size_override("font_size", 150)
+	score_label.add_theme_font_size_override("font_size", 58)
+	result_message.add_theme_font_size_override("font_size", 42)
+	result_message.add_theme_color_override("font_color", COLOR_MUTED_TEXT)
+	_style_button(next_station_button, COLOR_PRIMARY, Color.WHITE, 54)
+	_style_button(to_map_button, COLOR_SECONDARY, COLOR_TEXT, 54)
+
+	toast_label.add_theme_stylebox_override("normal", _flat(Color(0.1, 0.15, 0.25, 0.92), 30, 0, Color.TRANSPARENT, 24.0))
+	toast_label.add_theme_color_override("font_color", Color.WHITE)
+	toast_label.add_theme_font_size_override("font_size", 38)
+
+
+func _flat(color: Color, radius: int = 32, border_bottom: int = 0, border_color: Color = Color.TRANSPARENT, margin: float = 16.0) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(margin)
+	sb.anti_aliasing = true
+	if border_bottom > 0:
+		sb.border_width_bottom = border_bottom
+		sb.border_color = border_color
+	return sb
+
+
+func _style_button(btn: Button, bg: Color, fg: Color, font_size: int) -> void:
+	var normal: StyleBoxFlat = _flat(bg, 36, 10, bg.darkened(0.28), 20.0)
+	var pressed: StyleBoxFlat = _flat(bg.darkened(0.1), 36, 3, bg.darkened(0.28), 20.0)
+	pressed.content_margin_top = 27.0
+	var disabled_bg: Color = bg.lerp(COLOR_LOCKED, 0.65)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", normal)
+	btn.add_theme_stylebox_override("hover_pressed", pressed)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("disabled", _flat(disabled_bg, 36, 10, disabled_bg.darkened(0.2), 20.0))
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	btn.add_theme_color_override("font_color", fg)
+	btn.add_theme_color_override("font_hover_color", fg)
+	btn.add_theme_color_override("font_pressed_color", fg)
+	btn.add_theme_color_override("font_focus_color", fg)
+	btn.add_theme_color_override("font_disabled_color", fg.lerp(COLOR_MUTED_TEXT, 0.6))
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.focus_mode = Control.FOCUS_NONE
+
+
+## Ger knappen samma färg i alla lägen (används för rätt/fel-feedback).
+func _paint_button(btn: Button, bg: Color) -> void:
+	var box: StyleBoxFlat = _flat(bg, 36, 10, bg.darkened(0.28), 20.0)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		btn.add_theme_stylebox_override(state, box)
+
+
+func _make_card_button(lines: Array, sizes: Array, bg: Color, min_size: Vector2) -> Button:
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = min_size
+	_style_button(btn, bg, COLOR_TEXT, 40)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 2)
+	for i in lines.size():
+		var lbl: Label = Label.new()
+		lbl.text = str(lines[i])
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.add_theme_font_size_override("font_size", int(sizes[i]) if i < sizes.size() else 40)
+		lbl.add_theme_color_override("font_color", COLOR_TEXT)
+		box.add_child(lbl)
+	btn.add_child(box)
+	return btn
+
+
+# ======================================================================
+# Signaler, HUD och navigering
+# ======================================================================
+
+func _connect_signals() -> void:
+	map_button.pressed.connect(_on_map_button_pressed)
+	mute_button.pressed.connect(_toggle_mute)
+	map_mute_button.pressed.connect(_toggle_mute)
+	letter_button.pressed.connect(_on_letter_pressed)
+	listen_button.pressed.connect(_on_listen_pressed)
+	next_button.pressed.connect(_on_discover_next)
+	quiz_listen_button.pressed.connect(_on_quiz_listen_pressed)
+	build_listen_button.pressed.connect(_on_build_listen_pressed)
+	next_station_button.pressed.connect(_on_next_station_pressed)
+	to_map_button.pressed.connect(_on_result_map_pressed)
+	AudioManager.voice_missing.connect(_on_voice_missing)
+	LevelManager.progress_changed.connect(_on_progress_changed)
+
+
+func _on_progress_changed() -> void:
+	_update_hud(true)
+
+
+func _update_hud(animate: bool) -> void:
+	var station: Dictionary = LevelManager.get_station(station_index)
+	if station.is_empty():
+		station_label.text = LevelManager.game_title
+	else:
+		station_label.text = "Station %d · %s" % [station_index + 1, str(station["name_al"])]
+	var learned: int = LevelManager.get_learned_count()
+	journey_progress.max_value = float(LevelManager.total_letters)
+	if _progress_tween != null and _progress_tween.is_valid():
+		_progress_tween.kill()
+	if animate:
+		_progress_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_progress_tween.tween_property(journey_progress, "value", float(learned), 0.5)
+	else:
+		journey_progress.value = float(learned)
+	progress_label.text = "%d / %d" % [learned, LevelManager.total_letters]
+	stars_label.text = "⭐ %d" % LevelManager.collected_stars
+
+
+func _update_step(step: int) -> void:
+	var parts: PackedStringArray = PackedStringArray()
+	for i in STEP_NAMES.size():
+		var step_name: String = str(STEP_NAMES[i])
+		if i == step:
+			parts.append("[color=#%s][b]%d. %s[/b][/color]" % [COLOR_ACCENT.to_html(false), i + 1, step_name])
+		elif i < step:
+			parts.append("[color=#%s]✓ %s[/color]" % [COLOR_GOOD_TEXT.to_html(false), step_name])
+		else:
+			parts.append("[color=#%s]%d. %s[/color]" % [COLOR_MUTED_TEXT.to_html(false), i + 1, step_name])
+	step_label.text = "[center]%s[/center]" % "   ›   ".join(parts)
+
+
+func _switch_panel(target: Control) -> void:
+	var panels: Array[Control] = [discover_panel, quiz_panel, build_panel]
+	for panel in panels:
+		if panel != target:
+			panel.visible = false
+	target.visible = true
+	target.modulate.a = 0.0
+	target.position.x = 90.0
+	var tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(target, "modulate:a", 1.0, 0.3)
+	tw.tween_property(target, "position:x", 0.0, 0.3)
+
+
+func _on_map_button_pressed() -> void:
+	AudioManager.play_sfx("tap")
+	_go_to_map()
+
+
+func _go_to_map(play_sound: bool = true) -> void:
+	_session_id += 1
+	current_screen = Screen.MAP
+	AudioManager.stop_voice()
+	result_overlay.visible = false
+	_refresh_map()
+	map_panel.visible = true
+	map_panel.modulate.a = 0.0
+	create_tween().tween_property(map_panel, "modulate:a", 1.0, 0.25)
+	if play_sound:
+		AudioManager.play_sfx("whoosh")
+
+
+func _toggle_mute() -> void:
+	var now_muted: bool = not AudioManager.muted
+	AudioManager.set_muted(now_muted)
+	LevelManager.set_muted(now_muted)
+	_update_mute_buttons()
+	if not now_muted:
+		AudioManager.play_sfx("tap")
+
+
+func _update_mute_buttons() -> void:
+	var icon: String = "🔇" if AudioManager.muted else "🔊"
+	mute_button.text = icon
+	map_mute_button.text = icon
+
+
+func _on_voice_missing(path: String) -> void:
+	if path == "" or _missing_voice_paths.has(path):
+		return
+	_missing_voice_paths[path] = true
+	_show_toast("🎙 Inspelning saknas ännu: %s\nLägg filen i %s" % [path.get_file(), path.get_base_dir()])
+
+
+func _show_toast(text: String) -> void:
+	toast_label.text = text
+	toast_label.visible = true
+	toast_label.modulate.a = 0.0
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(toast_label, "modulate:a", 1.0, 0.2)
+	_toast_tween.tween_interval(2.4)
+	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.4)
+	_toast_tween.tween_callback(toast_label.hide)
+
+
+# ======================================================================
+# Kartvy
+# ======================================================================
+
+func _refresh_map() -> void:
+	map_title.text = LevelManager.game_title
+	map_subtitle.text = LevelManager.game_subtitle
+	map_progress_label.text = "🔤 %d / %d bokstäver     ⭐ %d" % [
+		LevelManager.get_learned_count(), LevelManager.total_letters, LevelManager.collected_stars]
+	_clear_children(station_list)
+	for i in LevelManager.stations.size():
+		if i > 0:
+			var path: Label = Label.new()
+			path.text = "•  •  •"
+			path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			path.add_theme_color_override("font_color", COLOR_PRIMARY.darkened(0.1))
+			path.add_theme_font_size_override("font_size", 40)
+			station_list.add_child(path)
+		var btn: Button = _make_station_button(i)
+		station_list.add_child(btn)
+		btn.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.05 * i)
+		tw.tween_property(btn, "modulate:a", 1.0, 0.25)
+
+
+func _make_station_button(index: int) -> Button:
+	var station: Dictionary = LevelManager.get_station(index)
+	var playable: bool = LevelManager.is_station_playable(index)
+	var unlocked: bool = LevelManager.is_station_unlocked(index)
+	var stars: int = LevelManager.get_station_stars(index)
+	var status: String
+	if not playable:
+		status = "🚧 Kommer snart"
+	elif not unlocked:
+		status = "🔒 Klara förra stationen"
+	elif stars > 0:
+		status = _stars_text(stars)
+	else:
+		status = "▶ Spela!"
+	var bg: Color = station["color"] if unlocked else COLOR_LOCKED
+	var lines: Array = [
+		"Station %d · %s" % [index + 1, str(station["name_al"])],
+		"%s   (%s)" % [str(station["preview"]), str(station["name_sv"])],
+		status,
+	]
+	var btn: Button = _make_card_button(lines, [52, 40, 46], bg, Vector2(820, 220))
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if index % 2 == 0 else Control.SIZE_SHRINK_END
+	btn.disabled = not unlocked
+	if unlocked:
+		btn.pressed.connect(_start_station.bind(index))
+	return btn
+
+
+func _stars_text(stars: int) -> String:
+	return "⭐".repeat(stars) + "☆".repeat(3 - stars)
+
+
+# ======================================================================
+# Station
+# ======================================================================
+
+func _start_station(index: int) -> void:
+	if not LevelManager.is_station_unlocked(index):
+		AudioManager.play_sfx("wrong")
+		return
+	_session_id += 1
+	station_index = index
+	station_letters = LevelManager.get_letters(index)
+	build_words = LevelManager.get_build_words(index)
+	mistakes = 0
+	score = 0
+	AudioManager.play_sfx("whoosh")
+	map_panel.visible = false
+	result_overlay.visible = false
+	_update_hud(false)
+	_start_discover()
+
+
+# ---------- Moment 1: Upptäck & Lyssna ----------
+
+func _start_discover() -> void:
+	current_screen = Screen.DISCOVER
+	discover_index = 0
+	_update_step(0)
+	_show_discover_letter()
+
+
+func _show_discover_letter() -> void:
+	_switch_panel(discover_panel)
+	var entry: Dictionary = station_letters[discover_index]
+	var letter: String = str(entry["letter"])
+	discover_counter.text = "Bokstav %d av %d" % [discover_index + 1, station_letters.size()]
+	letter_button.text = "%s %s" % [letter, letter.to_lower()]
+	word_label.text = _highlight_word(str(entry["word_al"]), letter)
+	translation_label.text = "På svenska: %s" % str(entry["word_sv"])
+	hint_label.text = "🗣 %s" % str(entry["phonetic_hint"])
+	_set_image(entry, image_holder, image_rect, image_fallback)
+	next_button.text = "Nästa ▶" if discover_index < station_letters.size() - 1 else "Till frågorna ▶"
+	LevelManager.mark_letter_learned(letter)
+	_bounce(letter_button, 1.12)
+	AudioManager.play_voice(str(entry["audio_letter_path"]), str(entry["letter_name"]))
+
+
+func _on_letter_pressed() -> void:
+	if current_screen != Screen.DISCOVER:
+		return
+	var entry: Dictionary = station_letters[discover_index]
+	AudioManager.play_sfx("pop")
+	_bounce(letter_button, 1.25)
+	_wiggle(letter_button)
+	AudioManager.play_voice(str(entry["audio_letter_path"]), str(entry["letter_name"]))
+
+
+func _on_listen_pressed() -> void:
+	if current_screen != Screen.DISCOVER:
+		return
+	var entry: Dictionary = station_letters[discover_index]
+	_bounce(listen_button, 1.08)
+	AudioManager.play_voice_sequence([
+		{"path": str(entry["audio_letter_path"]), "text": str(entry["letter_name"])},
+		{"path": str(entry["audio_word_path"]), "text": str(entry["word_al"])},
+	])
+
+
+func _on_discover_next() -> void:
+	if current_screen != Screen.DISCOVER:
+		return
+	AudioManager.play_sfx("tap")
+	score += 10
+	discover_index += 1
+	if discover_index < station_letters.size():
+		_show_discover_letter()
+	else:
+		_start_quiz()
+
+
+# ---------- Moment 2: Hitta rätt ord ----------
+
+func _start_quiz() -> void:
+	current_screen = Screen.QUIZ
+	quiz_queue.assign(station_letters)
+	quiz_queue.shuffle()
+	quiz_index = 0
+	_update_step(1)
+	_show_quiz_question()
+
+
+func _show_quiz_question() -> void:
+	_switch_panel(quiz_panel)
+	quiz_locked = false
+	quiz_first_try = true
+	var target: Dictionary = quiz_queue[quiz_index]
+	quiz_counter.text = "Fråga %d av %d" % [quiz_index + 1, quiz_queue.size()]
+	question_label.text = "Vilket ord börjar på bokstaven  %s ?" % str(target["letter"])
+	quiz_feedback.text = "Tryck på rätt bild!"
+	quiz_feedback.add_theme_color_override("font_color", COLOR_TEXT)
+	_clear_children(options_grid)
+	var options: Array[Dictionary] = LevelManager.get_quiz_options(station_index, target, 4)
+	for i in options.size():
+		var option: Dictionary = options[i]
+		var btn: Button = _make_option_button(option)
+		options_grid.add_child(btn)
+		btn.pressed.connect(_on_option_pressed.bind(btn, option, target))
+		btn.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.07 * i)
+		tw.tween_property(btn, "modulate:a", 1.0, 0.2)
+	AudioManager.play_voice(str(target["audio_letter_path"]), str(target["letter_name"]))
+
+
+func _make_option_button(option: Dictionary) -> Button:
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = Vector2(0, 360)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_button(btn, COLOR_CARD, COLOR_TEXT, 40)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 8)
+	var texture: Texture2D = _load_texture(str(option["image_path"]))
+	if texture != null:
+		var pic: TextureRect = TextureRect.new()
+		pic.texture = texture
+		pic.custom_minimum_size = Vector2(0, 190)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(pic)
+	else:
+		var emoji: Label = Label.new()
+		emoji.text = str(option["emoji"])
+		emoji.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emoji.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		emoji.add_theme_font_size_override("font_size", 130)
+		box.add_child(emoji)
+	var word: Label = Label.new()
+	word.text = str(option["word_al"])
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	word.add_theme_font_size_override("font_size", 56)
+	word.add_theme_color_override("font_color", COLOR_TEXT)
+	box.add_child(word)
+	btn.add_child(box)
+	return btn
+
+
+func _on_option_pressed(btn: Button, option: Dictionary, target: Dictionary) -> void:
+	if quiz_locked or current_screen != Screen.QUIZ:
+		return
+	if str(option["letter"]) == str(target["letter"]):
+		quiz_locked = true
+		_paint_button(btn, COLOR_GOOD)
+		_bounce(btn, 1.08)
+		AudioManager.play_sfx("correct")
+		if quiz_first_try:
+			score += 100
+			LevelManager.add_collected_stars(1)
+			_fly_star(btn.global_position + btn.size * 0.5)
+		else:
+			score += 50
+		quiz_feedback.text = "Rätt! %s börjar på %s 🎉" % [str(option["word_al"]), str(target["letter"])]
+		quiz_feedback.add_theme_color_override("font_color", COLOR_GOOD_TEXT)
+		AudioManager.play_voice(str(option["audio_word_path"]), str(option["word_al"]))
+		var session: int = _session_id
+		await get_tree().create_timer(1.3).timeout
+		if session != _session_id or current_screen != Screen.QUIZ:
+			return
+		quiz_index += 1
+		if quiz_index < quiz_queue.size():
+			_show_quiz_question()
+		else:
+			_start_build()
+	else:
+		quiz_first_try = false
+		mistakes += 1
+		_paint_button(btn, COLOR_BAD)
+		btn.disabled = true
+		_shake(btn)
+		AudioManager.play_sfx("wrong")
+		quiz_feedback.text = "Nej – %s börjar på %s. Försök igen!" % [str(option["word_al"]), str(option["letter"])]
+		quiz_feedback.add_theme_color_override("font_color", COLOR_ACCENT)
+
+
+func _on_quiz_listen_pressed() -> void:
+	if current_screen != Screen.QUIZ or quiz_index >= quiz_queue.size():
+		return
+	var target: Dictionary = quiz_queue[quiz_index]
+	_bounce(quiz_listen_button, 1.1)
+	AudioManager.play_voice(str(target["audio_letter_path"]), str(target["letter_name"]))
+
+
+# ---------- Moment 3: Bygg ordet ----------
+
+func _start_build() -> void:
+	if build_words.is_empty():
+		_finish_station()
+		return
+	current_screen = Screen.BUILD
+	build_index = 0
+	_update_step(2)
+	_show_build_word()
+
+
+func _show_build_word() -> void:
+	_switch_panel(build_panel)
+	build_locked = false
+	build_word_mistakes = 0
+	build_progress = 0
+	var word: Dictionary = build_words[build_index]
+	build_target.assign(word["tiles"])
+	build_counter.text = "Ord %d av %d" % [build_index + 1, build_words.size()]
+	build_prompt.text = "Bygg det albanska ordet för: %s" % str(word["word_sv"])
+	build_feedback.text = "Tryck på bokstäverna i rätt ordning."
+	build_feedback.add_theme_color_override("font_color", COLOR_TEXT)
+	_set_image(word, build_image_holder, build_image_rect, build_image_fallback)
+
+	_clear_children(slots_row)
+	slot_labels.clear()
+	for i in build_target.size():
+		var slot: Label = Label.new()
+		slot.custom_minimum_size = Vector2(130, 150)
+		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slot.add_theme_font_size_override("font_size", 72)
+		slot.add_theme_stylebox_override("normal", _flat(Color(1, 1, 1, 0.75), 26, 8, COLOR_LOCKED, 8.0))
+		slot.text = ""
+		slots_row.add_child(slot)
+		slot_labels.append(slot)
+
+	_clear_children(tiles_row)
+	var pool: Array[String] = []
+	pool.assign(build_target)
+	var distractor_count: int = clampi(MAX_TILES - build_target.size(), 0, 2)
+	pool.append_array(LevelManager.get_distractor_tiles(station_index, build_target, distractor_count))
+	pool.shuffle()
+	for i in pool.size():
+		var tile: Button = Button.new()
+		tile.text = pool[i]
+		tile.custom_minimum_size = Vector2(140, 160)
+		_style_button(tile, COLOR_TILE, COLOR_TEXT, 68)
+		tiles_row.add_child(tile)
+		tile.pressed.connect(_on_tile_pressed.bind(tile))
+		tile.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.06 * i)
+		tw.tween_property(tile, "modulate:a", 1.0, 0.2)
+
+
+func _on_tile_pressed(tile: Button) -> void:
+	if build_locked or tile.disabled or current_screen != Screen.BUILD:
+		return
+	var expected: String = build_target[build_progress]
+	if tile.text == expected:
+		AudioManager.play_sfx("pop")
+		tile.disabled = true
+		create_tween().tween_property(tile, "modulate:a", 0.25, 0.2)
+		var slot: Label = slot_labels[build_progress]
+		slot.text = expected
+		slot.add_theme_stylebox_override("normal", _flat(COLOR_GOOD, 26, 8, COLOR_GOOD.darkened(0.3), 8.0))
+		_bounce(slot, 1.3)
+		build_progress += 1
+		if build_progress >= build_target.size():
+			_on_build_word_complete()
+	else:
+		mistakes += 1
+		build_word_mistakes += 1
+		AudioManager.play_sfx("wrong")
+		_shake(tile)
+		_flash(tile, COLOR_BAD)
+		if build_word_mistakes >= 3:
+			build_feedback.text = "Tips: nästa bokstav är  %s" % expected
+		else:
+			build_feedback.text = "Inte riktigt – vilken bokstav kommer nu?"
+		build_feedback.add_theme_color_override("font_color", COLOR_ACCENT)
+
+
+func _on_build_word_complete() -> void:
+	build_locked = true
+	var word: Dictionary = build_words[build_index]
+	score += maxi(40, 100 - 20 * build_word_mistakes)
+	AudioManager.play_sfx("correct")
+	if build_word_mistakes == 0:
+		LevelManager.add_collected_stars(1)
+		_fly_star(slots_row.global_position + slots_row.size * 0.5)
+	build_feedback.text = "🎉 %s = %s" % [str(word["word_al"]), str(word["word_sv"])]
+	build_feedback.add_theme_color_override("font_color", COLOR_GOOD_TEXT)
+	for i in slot_labels.size():
+		var slot: Label = slot_labels[i]
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.08 * i)
+		tw.tween_callback(_bounce.bind(slot, 1.25))
+	AudioManager.play_voice(str(word["audio_word_path"]), str(word["word_al"]))
+	var session: int = _session_id
+	await get_tree().create_timer(1.7).timeout
+	if session != _session_id or current_screen != Screen.BUILD:
+		return
+	build_index += 1
+	if build_index < build_words.size():
+		_show_build_word()
+	else:
+		_finish_station()
+
+
+func _on_build_listen_pressed() -> void:
+	if current_screen != Screen.BUILD or build_index >= build_words.size():
+		return
+	var word: Dictionary = build_words[build_index]
+	_bounce(build_listen_button, 1.06)
+	AudioManager.play_voice(str(word["audio_word_path"]), str(word["word_al"]))
+
+
+# ---------- Resultat ----------
+
+func _finish_station() -> void:
+	current_screen = Screen.RESULT
+	var stars: int = 3
+	if mistakes > 4:
+		stars = 1
+	elif mistakes > 1:
+		stars = 2
+	LevelManager.complete_station(station_index, stars)
+	_show_result(stars)
+
+
+func _show_result(stars: int) -> void:
+	var session: int = _session_id
+	result_overlay.visible = true
+	result_overlay.modulate.a = 0.0
+	result_title.text = "Bravo! Station %d klar!" % (station_index + 1)
+	score_label.text = "Poäng: %d" % score
+	var letters: PackedStringArray = PackedStringArray()
+	for entry in station_letters:
+		letters.append(str(entry["letter"]))
+	var message: String = "Du kan nu bokstäverna %s" % ", ".join(letters)
+	var next_index: int = station_index + 1
+	var next_unlocked: bool = LevelManager.is_station_unlocked(next_index)
+	next_station_button.visible = next_unlocked
+	if not next_unlocked and not LevelManager.get_station(next_index).is_empty():
+		message += "\n🚧 Nästa station kommer snart!"
+	elif LevelManager.get_station(next_index).is_empty():
+		message += "\n🏁 Du har nått slutet av resan!"
+	result_message.text = message
+
+	var star_nodes: Array[Label] = [star_1, star_2, star_3]
+	for i in star_nodes.size():
+		var star: Label = star_nodes[i]
+		star.scale = Vector2.ZERO
+		star.pivot_offset = star.custom_minimum_size * 0.5
+		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.4, 0.35)
+
+	await get_tree().process_frame
+	if session != _session_id:
+		return
+	result_card.pivot_offset = result_card.size * 0.5
+	result_card.scale = Vector2(0.7, 0.7)
+	AudioManager.play_sfx("win")
+	var tw: Tween = create_tween()
+	tw.tween_property(result_overlay, "modulate:a", 1.0, 0.25)
+	tw.parallel().tween_property(result_card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in star_nodes.size():
+		var star: Label = star_nodes[i]
+		if i < stars:
+			tw.tween_callback(AudioManager.play_sfx.bind("star"))
+		tw.tween_property(star, "scale", Vector2(1.25, 1.25), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(star, "scale", Vector2.ONE, 0.12)
+
+
+func _on_next_station_pressed() -> void:
+	AudioManager.play_sfx("tap")
+	_start_station(station_index + 1)
+
+
+func _on_result_map_pressed() -> void:
+	AudioManager.play_sfx("tap")
+	_go_to_map()
+
+
+# ======================================================================
+# Hjälpfunktioner och effekter
+# ======================================================================
+
+func _highlight_word(word: String, letter: String) -> String:
+	var length: int = letter.length()
+	var head: String = word.substr(0, length)
+	if head.to_lower() != letter.to_lower():
+		return "[center]%s[/center]" % word
+	return "[center][color=#%s]%s[/color]%s[/center]" % [COLOR_ACCENT.to_html(false), head, word.substr(length)]
+
+
+func _set_image(entry: Dictionary, holder: PanelContainer, rect: TextureRect, fallback: Label) -> void:
+	var color: Color = entry.get("color", COLOR_SECONDARY)
+	holder.add_theme_stylebox_override("panel", _flat(color.lightened(0.35), 48, 10, color.darkened(0.15), 16.0))
+	var texture: Texture2D = _load_texture(str(entry.get("image_path", "")))
+	if texture != null:
+		rect.texture = texture
+		rect.visible = true
+		fallback.visible = false
+	else:
+		rect.texture = null
+		rect.visible = false
+		fallback.visible = true
+		fallback.text = str(entry.get("emoji", "❓"))
+
+
+func _load_texture(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var resource: Resource = load(path)
+	return resource as Texture2D
+
+
+func _clear_children(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
+func _bounce(ctrl: Control, amount: float = 1.2) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	ctrl.pivot_offset = ctrl.size * 0.5
+	var tw: Tween = create_tween()
+	tw.tween_property(ctrl, "scale", Vector2(amount, amount), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _wiggle(ctrl: Control) -> void:
+	var tw: Tween = create_tween()
+	tw.tween_property(ctrl, "rotation_degrees", -7.0, 0.07)
+	tw.tween_property(ctrl, "rotation_degrees", 7.0, 0.1)
+	tw.tween_property(ctrl, "rotation_degrees", -4.0, 0.08)
+	tw.tween_property(ctrl, "rotation_degrees", 0.0, 0.08)
+
+
+func _shake(ctrl: Control) -> void:
+	if ctrl.has_meta("shake_tween"):
+		var old: Variant = ctrl.get_meta("shake_tween")
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
+	if not ctrl.has_meta("shake_origin_x"):
+		ctrl.set_meta("shake_origin_x", ctrl.position.x)
+	var origin_x: float = float(ctrl.get_meta("shake_origin_x"))
+	var tw: Tween = create_tween()
+	ctrl.set_meta("shake_tween", tw)
+	for i in 5:
+		var offset: float = 20.0 if i % 2 == 0 else -20.0
+		tw.tween_property(ctrl, "position:x", origin_x + offset * (1.0 - i * 0.15), 0.045)
+	tw.tween_property(ctrl, "position:x", origin_x, 0.05)
+	tw.tween_callback(ctrl.remove_meta.bind("shake_origin_x"))
+
+
+func _flash(ctrl: Control, color: Color) -> void:
+	var tw: Tween = create_tween()
+	tw.tween_property(ctrl, "modulate", color, 0.08)
+	tw.tween_property(ctrl, "modulate", Color.WHITE, 0.35)
+
+
+func _fly_star(from_global: Vector2) -> void:
+	var star: Label = Label.new()
+	star.text = "⭐"
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star.add_theme_font_size_override("font_size", 110)
+	add_child(star)
+	var half: Vector2 = Vector2(60, 60)
+	star.global_position = from_global - half
+	star.pivot_offset = half
+	var target: Vector2 = stars_label.global_position + stars_label.size * 0.5 - half
+	var tw: Tween = create_tween()
+	tw.tween_property(star, "scale", Vector2(1.4, 1.4), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(star, "global_position", target, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(star, "scale", Vector2(0.45, 0.45), 0.55)
+	tw.tween_callback(star.queue_free)
+	tw.tween_callback(AudioManager.play_sfx.bind("star"))
+	tw.tween_callback(_bounce.bind(stars_label, 1.35))

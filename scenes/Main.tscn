@@ -1,0 +1,567 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.956863, 0.878431, 1)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 40
+
+[node name="Layout" type="VBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HUD" type="PanelContainer" parent="SafeMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HUDMargin" type="MarginContainer" parent="SafeMargin/Layout/HUD"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 22
+
+[node name="HUDBox" type="VBoxContainer" parent="SafeMargin/Layout/HUD/HUDMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HUDTopRow" type="HBoxContainer" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MapButton" type="Button" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox/HUDTopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+focus_mode = 0
+text = "🗺"
+
+[node name="StationLabel" type="Label" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox/HUDTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Station 1"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="StarsLabel" type="Label" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox/HUDTopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+text = "⭐ 0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="MuteButton" type="Button" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox/HUDTopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+focus_mode = 0
+text = "🔊"
+
+[node name="ProgressRow" type="HBoxContainer" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="JourneyProgress" type="ProgressBar" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox/ProgressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 36.0
+step = 0.01
+show_percentage = false
+
+[node name="ProgressLabel" type="Label" parent="SafeMargin/Layout/HUD/HUDMargin/HUDBox/ProgressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+text = "0 / 36"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="StepLabel" type="RichTextLabel" parent="SafeMargin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="Content" type="Control" parent="SafeMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DiscoverPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+
+[node name="DiscoverCounter" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Bokstav 1 av 4"
+horizontal_alignment = 1
+
+[node name="LetterButton" type="Button" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(720, 380)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "A a"
+
+[node name="ImageHolder" type="PanelContainer" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 320)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="ImageRect" type="TextureRect" parent="SafeMargin/Layout/Content/DiscoverPanel/ImageHolder"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ImageFallback" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel/ImageHolder"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🐻"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WordLabel" type="RichTextLabel" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+text = "[center]Ari[/center]"
+fit_content = true
+scroll_active = false
+
+[node name="TranslationLabel" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Björn"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+text = "Uttalstips"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DiscoverSpacer" type="Control" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="DiscoverButtons" type="HBoxContainer" parent="SafeMargin/Layout/Content/DiscoverPanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="ListenButton" type="Button" parent="SafeMargin/Layout/Content/DiscoverPanel/DiscoverButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "🔊 Lyssna"
+
+[node name="NextButton" type="Button" parent="SafeMargin/Layout/Content/DiscoverPanel/DiscoverButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Nästa ▶"
+
+[node name="QuizPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 22
+
+[node name="QuizCounter" type="Label" parent="SafeMargin/Layout/Content/QuizPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fråga 1 av 4"
+horizontal_alignment = 1
+
+[node name="QuestionRow" type="HBoxContainer" parent="SafeMargin/Layout/Content/QuizPanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="QuestionLabel" type="Label" parent="SafeMargin/Layout/Content/QuizPanel/QuestionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Vilket ord börjar på bokstaven A?"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="QuizListenButton" type="Button" parent="SafeMargin/Layout/Content/QuizPanel/QuestionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 140)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "🔊"
+
+[node name="OptionsGrid" type="GridContainer" parent="SafeMargin/Layout/Content/QuizPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 24
+columns = 2
+
+[node name="QuizFeedback" type="Label" parent="SafeMargin/Layout/Content/QuizPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+text = "Tryck på rätt bild!"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="BuildPanel" type="VBoxContainer" parent="SafeMargin/Layout/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 22
+
+[node name="BuildCounter" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Ord 1 av 2"
+horizontal_alignment = 1
+
+[node name="BuildPrompt" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Bygg det albanska ordet för: Björn"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BuildImageHolder" type="PanelContainer" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 300)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="BuildImageRect" type="TextureRect" parent="SafeMargin/Layout/Content/BuildPanel/BuildImageHolder"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BuildImageFallback" type="Label" parent="SafeMargin/Layout/Content/BuildPanel/BuildImageHolder"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🐻"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SlotsRow" type="HBoxContainer" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TilesLabel" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
+layout_mode = 2
+text = "Bokstäver:"
+horizontal_alignment = 1
+
+[node name="TilesRow" type="HBoxContainer" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BuildFeedback" type="Label" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+text = "Tryck på bokstäverna i rätt ordning."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="BuildSpacer" type="Control" parent="SafeMargin/Layout/Content/BuildPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BuildListenButton" type="Button" parent="SafeMargin/Layout/Content/BuildPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 150)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "🔊 Lyssna på ordet"
+
+[node name="MapPanel" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MapBackground" type="ColorRect" parent="MapPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.741176, 0.878431, 0.996078, 1)
+
+[node name="MapMargin" type="MarginContainer" parent="MapPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 72
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="MapBox" type="VBoxContainer" parent="MapPanel/MapMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MapHeaderRow" type="HBoxContainer" parent="MapPanel/MapMargin/MapBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MapHeaderSpacer" type="Control" parent="MapPanel/MapMargin/MapBox/MapHeaderRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MapTitle" type="Label" parent="MapPanel/MapMargin/MapBox/MapHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Udhëtimi i ABC-së"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="MapMuteButton" type="Button" parent="MapPanel/MapMargin/MapBox/MapHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "🔊"
+
+[node name="MapSubtitle" type="Label" parent="MapPanel/MapMargin/MapBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Res genom det albanska alfabetet"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="MapProgressLabel" type="Label" parent="MapPanel/MapMargin/MapBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 / 36 bokstäver"
+horizontal_alignment = 1
+
+[node name="MapScroll" type="ScrollContainer" parent="MapPanel/MapMargin/MapBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StationList" type="VBoxContainer" parent="MapPanel/MapMargin/MapBox/MapScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ResultOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.1, 0.18, 0.72)
+
+[node name="ResultCenter" type="CenterContainer" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultCard" type="PanelContainer" parent="ResultOverlay/ResultCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+
+[node name="ResultMargin" type="MarginContainer" parent="ResultOverlay/ResultCenter/ResultCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 48
+
+[node name="ResultBox" type="VBoxContainer" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="ResultTitle" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Bravo!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StarsRow" type="HBoxContainer" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Star1" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox/StarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 190)
+layout_mode = 2
+text = "⭐"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Star2" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox/StarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 190)
+layout_mode = 2
+text = "⭐"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Star3" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox/StarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 190)
+layout_mode = 2
+text = "⭐"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Poäng: 0"
+horizontal_alignment = 1
+
+[node name="ResultMessage" type="Label" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="NextStationButton" type="Button" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+focus_mode = 0
+text = "Nästa station ▶"
+
+[node name="ToMapButton" type="Button" parent="ResultOverlay/ResultCenter/ResultCard/ResultMargin/ResultBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+focus_mode = 0
+text = "🗺 Till kartan"
+
+[node name="Toast" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = -260.0
+offset_right = -60.0
+offset_bottom = -90.0
+grow_horizontal = 2
+grow_vertical = 0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
