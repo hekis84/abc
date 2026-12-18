@@ -1,8 +1,7 @@
 # ABC Shqip – Udhëtimi i Shkronjave 🇦🇱
 
 Ett lekfullt 2D-spel (all text i spelet är på albanska) i Godot 4 (GDScript) för Android i stående läge (1080×1920) där man reser genom
-det albanska alfabetets 36 bokstäver. MVP:n innehåller två spelbara stationer (A–Ç och D–Ë) och sju
-låsta stationer ("Kommer snart") som täcker resten av alfabetet på kartan.
+det albanska alfabetets 36 bokstäver. Alla 9 stationer är spelbara och täcker hela alfabetet: 36 bokstäver, 36 ord och 18 byggord.
 
 Spelet startar med en start- och laddskärm (illustration med "ABC SHQIP", en riktig laddningsbar med tåg och knappen **LUAJ**). Därefter visas reskartan.
 

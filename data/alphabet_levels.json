@@ -160,10 +160,76 @@
       "name_al": "Pylli",
       "name_sv": "Skogen",
       "color": "#52b788",
-      "coming_soon": true,
-      "preview": "F G Gj H",
-      "letters": [],
-      "build_words": [],
+      "letters": [
+        {
+          "letter": "F",
+          "letter_name": "fë",
+          "word_al": "Flutur",
+          "word_sv": "Fjäril",
+          "emoji": "🦋",
+          "color": "#ffadad",
+          "phonetic_hint": "Shqiptohet si 'f'",
+          "image_path": "res://images/letters/f.png",
+          "audio_letter_path": "res://audio/letters/f.ogg",
+          "audio_word_path": "res://audio/words/flutur.ogg"
+        },
+        {
+          "letter": "G",
+          "letter_name": "gë",
+          "word_al": "Guri",
+          "word_sv": "Sten",
+          "emoji": "🪨",
+          "color": "#ffd6a5",
+          "phonetic_hint": "Shqiptohet si 'g' e fortë",
+          "image_path": "res://images/letters/g.png",
+          "audio_letter_path": "res://audio/letters/g.ogg",
+          "audio_word_path": "res://audio/words/guri.ogg"
+        },
+        {
+          "letter": "Gj",
+          "letter_name": "gjë",
+          "word_al": "Gjeli",
+          "word_sv": "Tupp",
+          "emoji": "🐓",
+          "color": "#fdffb6",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'gj'",
+          "image_path": "res://images/letters/gj.png",
+          "audio_letter_path": "res://audio/letters/gj.ogg",
+          "audio_word_path": "res://audio/words/gjeli.ogg"
+        },
+        {
+          "letter": "H",
+          "letter_name": "hë",
+          "word_al": "Hëna",
+          "word_sv": "Måne",
+          "emoji": "🌙",
+          "color": "#caffbf",
+          "phonetic_hint": "Shqiptohet si 'h'",
+          "image_path": "res://images/letters/h.png",
+          "audio_letter_path": "res://audio/letters/h.ogg",
+          "audio_word_path": "res://audio/words/hena.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "Gj",
+          "tiles": [
+            "GJ",
+            "E",
+            "L",
+            "I"
+          ]
+        },
+        {
+          "letter_ref": "H",
+          "tiles": [
+            "H",
+            "Ë",
+            "N",
+            "A"
+          ]
+        }
+      ],
       "emoji": "🌲"
     },
     {
@@ -171,21 +237,153 @@
       "name_al": "Lumi",
       "name_sv": "Floden",
       "color": "#4895ef",
-      "coming_soon": true,
-      "preview": "I J K L Ll",
-      "letters": [],
-      "build_words": [],
+      "letters": [
+        {
+          "letter": "I",
+          "letter_name": "i",
+          "word_al": "Iriqi",
+          "word_sv": "Igelkott",
+          "emoji": "🦔",
+          "color": "#9bf6ff",
+          "phonetic_hint": "Shqiptohet si 'i'",
+          "image_path": "res://images/letters/i.png",
+          "audio_letter_path": "res://audio/letters/i.ogg",
+          "audio_word_path": "res://audio/words/iriqi.ogg"
+        },
+        {
+          "letter": "J",
+          "letter_name": "jë",
+          "word_al": "Jastëk",
+          "word_sv": "Kudde",
+          "emoji": "🛏",
+          "color": "#a0c4ff",
+          "phonetic_hint": "Shqiptohet si 'j'",
+          "image_path": "res://images/letters/j.png",
+          "audio_letter_path": "res://audio/letters/j.ogg",
+          "audio_word_path": "res://audio/words/jastek.ogg"
+        },
+        {
+          "letter": "K",
+          "letter_name": "kë",
+          "word_al": "Kalë",
+          "word_sv": "Häst",
+          "emoji": "🐴",
+          "color": "#bdb2ff",
+          "phonetic_hint": "Shqiptohet si 'k'",
+          "image_path": "res://images/letters/k.png",
+          "audio_letter_path": "res://audio/letters/k.ogg",
+          "audio_word_path": "res://audio/words/kale.ogg"
+        },
+        {
+          "letter": "L",
+          "letter_name": "lë",
+          "word_al": "Lule",
+          "word_sv": "Blomma",
+          "emoji": "🌸",
+          "color": "#ffc6ff",
+          "phonetic_hint": "Shqiptohet si 'l' e lehtë",
+          "image_path": "res://images/letters/l.png",
+          "audio_letter_path": "res://audio/letters/l.ogg",
+          "audio_word_path": "res://audio/words/lule.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "K",
+          "tiles": [
+            "K",
+            "A",
+            "L",
+            "Ë"
+          ]
+        },
+        {
+          "letter_ref": "L",
+          "tiles": [
+            "L",
+            "U",
+            "L",
+            "E"
+          ]
+        }
+      ],
       "emoji": "🐟"
     },
     {
       "id": "station_5",
       "name_al": "Mali",
       "name_sv": "Berget",
-      "color": "#8d99ae",
-      "coming_soon": true,
-      "preview": "M N Nj O",
-      "letters": [],
-      "build_words": [],
+      "color": "#ff70a6",
+      "letters": [
+        {
+          "letter": "Ll",
+          "letter_name": "llë",
+          "word_al": "Llambë",
+          "word_sv": "Lampa",
+          "emoji": "💡",
+          "color": "#b5e48c",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'll'",
+          "image_path": "res://images/letters/ll.png",
+          "audio_letter_path": "res://audio/letters/ll.ogg",
+          "audio_word_path": "res://audio/words/llambe.ogg"
+        },
+        {
+          "letter": "M",
+          "letter_name": "më",
+          "word_al": "Mollë",
+          "word_sv": "Äpple",
+          "emoji": "🍎",
+          "color": "#f4a261",
+          "phonetic_hint": "Shqiptohet si 'm'",
+          "image_path": "res://images/letters/m.png",
+          "audio_letter_path": "res://audio/letters/m.ogg",
+          "audio_word_path": "res://audio/words/molle.ogg"
+        },
+        {
+          "letter": "N",
+          "letter_name": "në",
+          "word_al": "Nënë",
+          "word_sv": "Mamma",
+          "emoji": "👩",
+          "color": "#90e0ef",
+          "phonetic_hint": "Shqiptohet si 'n'",
+          "image_path": "res://images/letters/n.png",
+          "audio_letter_path": "res://audio/letters/n.ogg",
+          "audio_word_path": "res://audio/words/nene.ogg"
+        },
+        {
+          "letter": "Nj",
+          "letter_name": "një",
+          "word_al": "Njeri",
+          "word_sv": "Människa",
+          "emoji": "🧍",
+          "color": "#e9c46a",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'nj'",
+          "image_path": "res://images/letters/nj.png",
+          "audio_letter_path": "res://audio/letters/nj.ogg",
+          "audio_word_path": "res://audio/words/njeri.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "M",
+          "tiles": [
+            "M",
+            "O",
+            "LL",
+            "Ë"
+          ]
+        },
+        {
+          "letter_ref": "Nj",
+          "tiles": [
+            "NJ",
+            "E",
+            "R",
+            "I"
+          ]
+        }
+      ],
       "emoji": "🗻"
     },
     {
@@ -193,10 +391,74 @@
       "name_al": "Liqeni",
       "name_sv": "Sjön",
       "color": "#00b4d8",
-      "coming_soon": true,
-      "preview": "P Q R Rr",
-      "letters": [],
-      "build_words": [],
+      "letters": [
+        {
+          "letter": "O",
+          "letter_name": "o",
+          "word_al": "Orë",
+          "word_sv": "Klocka",
+          "emoji": "⏰",
+          "color": "#ffadad",
+          "phonetic_hint": "Shqiptohet si 'o'",
+          "image_path": "res://images/letters/o.png",
+          "audio_letter_path": "res://audio/letters/o.ogg",
+          "audio_word_path": "res://audio/words/ore.ogg"
+        },
+        {
+          "letter": "P",
+          "letter_name": "pë",
+          "word_al": "Peshk",
+          "word_sv": "Fisk",
+          "emoji": "🐟",
+          "color": "#ffd6a5",
+          "phonetic_hint": "Shqiptohet si 'p'",
+          "image_path": "res://images/letters/p.png",
+          "audio_letter_path": "res://audio/letters/p.ogg",
+          "audio_word_path": "res://audio/words/peshk.ogg"
+        },
+        {
+          "letter": "Q",
+          "letter_name": "që",
+          "word_al": "Qen",
+          "word_sv": "Hund",
+          "emoji": "🐶",
+          "color": "#fdffb6",
+          "phonetic_hint": "Shqiptohet butë si 'q'",
+          "image_path": "res://images/letters/q.png",
+          "audio_letter_path": "res://audio/letters/q.ogg",
+          "audio_word_path": "res://audio/words/qen.ogg"
+        },
+        {
+          "letter": "R",
+          "letter_name": "rë",
+          "word_al": "Re",
+          "word_sv": "Moln",
+          "emoji": "☁",
+          "color": "#caffbf",
+          "phonetic_hint": "Shqiptohet si 'r' e lehtë",
+          "image_path": "res://images/letters/r.png",
+          "audio_letter_path": "res://audio/letters/r.ogg",
+          "audio_word_path": "res://audio/words/re.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "Q",
+          "tiles": [
+            "Q",
+            "E",
+            "N"
+          ]
+        },
+        {
+          "letter_ref": "O",
+          "tiles": [
+            "O",
+            "R",
+            "Ë"
+          ]
+        }
+      ],
       "emoji": "🚣"
     },
     {
@@ -204,10 +466,79 @@
       "name_al": "Qyteti",
       "name_sv": "Staden",
       "color": "#f77f00",
-      "coming_soon": true,
-      "preview": "S Sh T Th",
-      "letters": [],
-      "build_words": [],
+      "letters": [
+        {
+          "letter": "Rr",
+          "letter_name": "rrë",
+          "word_al": "Rrëqebull",
+          "word_sv": "Lo",
+          "emoji": "🐱",
+          "color": "#9bf6ff",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'rr'",
+          "image_path": "res://images/letters/rr.png",
+          "audio_letter_path": "res://audio/letters/rr.ogg",
+          "audio_word_path": "res://audio/words/rreqebull.ogg"
+        },
+        {
+          "letter": "S",
+          "letter_name": "së",
+          "word_al": "Sy",
+          "word_sv": "Öga",
+          "emoji": "👁",
+          "color": "#a0c4ff",
+          "phonetic_hint": "Shqiptohet si 's'",
+          "image_path": "res://images/letters/s.png",
+          "audio_letter_path": "res://audio/letters/s.ogg",
+          "audio_word_path": "res://audio/words/sy.ogg"
+        },
+        {
+          "letter": "Sh",
+          "letter_name": "shë",
+          "word_al": "Shqiponjë",
+          "word_sv": "Örn",
+          "emoji": "🦅",
+          "color": "#bdb2ff",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'sh'",
+          "image_path": "res://images/letters/sh.png",
+          "audio_letter_path": "res://audio/letters/sh.ogg",
+          "audio_word_path": "res://audio/words/shqiponje.ogg"
+        },
+        {
+          "letter": "T",
+          "letter_name": "të",
+          "word_al": "Tren",
+          "word_sv": "Tåg",
+          "emoji": "🚂",
+          "color": "#ffc6ff",
+          "phonetic_hint": "Shqiptohet si 't'",
+          "image_path": "res://images/letters/t.png",
+          "audio_letter_path": "res://audio/letters/t.ogg",
+          "audio_word_path": "res://audio/words/tren.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "T",
+          "tiles": [
+            "T",
+            "R",
+            "E",
+            "N"
+          ]
+        },
+        {
+          "letter_ref": "Sh",
+          "tiles": [
+            "SH",
+            "I"
+          ],
+          "word_al": "Shi",
+          "word_sv": "Regn",
+          "emoji": "🌧",
+          "image_path": "res://images/letters/shi.png",
+          "audio_word_path": "res://audio/words/shi.ogg"
+        }
+      ],
       "emoji": "🏢"
     },
     {
@@ -215,10 +546,75 @@
       "name_al": "Kështjella",
       "name_sv": "Slottet",
       "color": "#9d4edd",
-      "coming_soon": true,
-      "preview": "U V X Xh",
-      "letters": [],
-      "build_words": [],
+      "letters": [
+        {
+          "letter": "Th",
+          "letter_name": "thë",
+          "word_al": "Thikë",
+          "word_sv": "Kniv",
+          "emoji": "🔪",
+          "color": "#b5e48c",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'th'",
+          "image_path": "res://images/letters/th.png",
+          "audio_letter_path": "res://audio/letters/th.ogg",
+          "audio_word_path": "res://audio/words/thike.ogg"
+        },
+        {
+          "letter": "U",
+          "letter_name": "u",
+          "word_al": "Ujë",
+          "word_sv": "Vatten",
+          "emoji": "💧",
+          "color": "#f4a261",
+          "phonetic_hint": "Shqiptohet si 'u'",
+          "image_path": "res://images/letters/u.png",
+          "audio_letter_path": "res://audio/letters/u.ogg",
+          "audio_word_path": "res://audio/words/uje.ogg"
+        },
+        {
+          "letter": "V",
+          "letter_name": "vë",
+          "word_al": "Vezë",
+          "word_sv": "Ägg",
+          "emoji": "🥚",
+          "color": "#90e0ef",
+          "phonetic_hint": "Shqiptohet si 'v'",
+          "image_path": "res://images/letters/v.png",
+          "audio_letter_path": "res://audio/letters/v.ogg",
+          "audio_word_path": "res://audio/words/veze.ogg"
+        },
+        {
+          "letter": "X",
+          "letter_name": "xë",
+          "word_al": "Xixëllonjë",
+          "word_sv": "Eldfluga",
+          "emoji": "✨",
+          "color": "#e9c46a",
+          "phonetic_hint": "Shqiptohet si 'dz'",
+          "image_path": "res://images/letters/x.png",
+          "audio_letter_path": "res://audio/letters/x.ogg",
+          "audio_word_path": "res://audio/words/xixellonje.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "U",
+          "tiles": [
+            "U",
+            "J",
+            "Ë"
+          ]
+        },
+        {
+          "letter_ref": "V",
+          "tiles": [
+            "V",
+            "E",
+            "Z",
+            "Ë"
+          ]
+        }
+      ],
       "emoji": "🏰"
     },
     {
@@ -226,10 +622,73 @@
       "name_al": "Ylli",
       "name_sv": "Stjärnan",
       "color": "#e63946",
-      "coming_soon": true,
-      "preview": "Y Z Zh",
-      "letters": [],
-      "build_words": [],
+      "letters": [
+        {
+          "letter": "Xh",
+          "letter_name": "xhë",
+          "word_al": "Xhaketë",
+          "word_sv": "Jacka",
+          "emoji": "🧥",
+          "color": "#ffadad",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'xh'",
+          "image_path": "res://images/letters/xh.png",
+          "audio_letter_path": "res://audio/letters/xh.ogg",
+          "audio_word_path": "res://audio/words/xhakete.ogg"
+        },
+        {
+          "letter": "Y",
+          "letter_name": "y",
+          "word_al": "Yll",
+          "word_sv": "Stjärna",
+          "emoji": "⭐",
+          "color": "#ffd6a5",
+          "phonetic_hint": "Shqiptohet si 'y'",
+          "image_path": "res://images/letters/y.png",
+          "audio_letter_path": "res://audio/letters/y.ogg",
+          "audio_word_path": "res://audio/words/yll.ogg"
+        },
+        {
+          "letter": "Z",
+          "letter_name": "zë",
+          "word_al": "Zog",
+          "word_sv": "Fågel",
+          "emoji": "🐦",
+          "color": "#fdffb6",
+          "phonetic_hint": "Shqiptohet si 'z'",
+          "image_path": "res://images/letters/z.png",
+          "audio_letter_path": "res://audio/letters/z.ogg",
+          "audio_word_path": "res://audio/words/zog.ogg"
+        },
+        {
+          "letter": "Zh",
+          "letter_name": "zhë",
+          "word_al": "Zhabë",
+          "word_sv": "Groda",
+          "emoji": "🐸",
+          "color": "#caffbf",
+          "phonetic_hint": "Shkronjë e dyfishtë: 'zh'",
+          "image_path": "res://images/letters/zh.png",
+          "audio_letter_path": "res://audio/letters/zh.ogg",
+          "audio_word_path": "res://audio/words/zhabe.ogg"
+        }
+      ],
+      "build_words": [
+        {
+          "letter_ref": "Y",
+          "tiles": [
+            "Y",
+            "LL"
+          ]
+        },
+        {
+          "letter_ref": "Z",
+          "tiles": [
+            "Z",
+            "O",
+            "G"
+          ]
+        }
+      ],
       "emoji": "⭐"
     }
   ]
