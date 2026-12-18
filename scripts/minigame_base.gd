@@ -369,18 +369,11 @@ func _finish() -> void:
 # ---------------------------------------------------------------- effekter
 
 func _pop(ctrl: Control) -> void:
-	ctrl.pivot_offset = ctrl.size * 0.5
-	var tw: Tween = create_tween()
-	tw.tween_property(ctrl, "scale", Vector2(1.35, 1.35), 0.1)
-	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	Fx.bounce(ctrl, 1.35)
 
 
 func _shake(ctrl: Control) -> void:
-	var origin: float = ctrl.position.x
-	var tw: Tween = create_tween()
-	for i in 4:
-		tw.tween_property(ctrl, "position:x", origin + (16.0 if i % 2 == 0 else -16.0), 0.04)
-	tw.tween_property(ctrl, "position:x", origin, 0.04)
+	Fx.shake(ctrl, 16.0)
 
 
 func _burst(at: Vector2, symbols: Array) -> void:

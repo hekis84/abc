@@ -1,10 +1,10 @@
 extends Control
-## Huvudscen för "Udhëtimi i ABC-së".
-## Flöde per station: Karta → 1. Upptäck & Lyssna → 2. Hitta rätt ord → 3. Bygg ordet → Resultat.
+## Huvudscen för "ABC Shqip – Udhëtimi i Shkronjave".
+## Flöde per station: Karta → 1. Zbulo → 2. Shkruaj → 3. Gjej → 4. Çifto → 5. Ndërto → 6. Lojë → Resultat.
+## Kartknapparna öppnar Albumi, Arusha, Ngjyros, Përsërit och Diplomë.
 
-enum Screen { START, MAP, DISCOVER, QUIZ, BUILD, GAME, RESULT }
+enum Screen { START, MAP, DISCOVER, TRACE, QUIZ, PAIRS, BUILD, GAME, RESULT }
 
-const COLOR_HUD: Color = Color("3a86ff")
 const COLOR_PRIMARY: Color = Color("3a86ff")
 const COLOR_SECONDARY: Color = Color("ffbe0b")
 const COLOR_ACCENT: Color = Color("e63946")
@@ -128,7 +128,6 @@ var slot_labels: Array[Label] = []
 var _session_id: int = 0
 var _toast_tween: Tween
 var _progress_tween: Tween
-var _missing_voice_paths: Dictionary = {}
 var _title_font: Font
 var _bar_marker: Label
 var _start_scale: float = 1.0
@@ -270,36 +269,11 @@ func _get_title_font() -> Font:
 
 
 func _flat(color: Color, radius: int = 32, border_bottom: int = 0, border_color: Color = Color.TRANSPARENT, margin: float = 16.0) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(margin)
-	sb.anti_aliasing = true
-	if border_bottom > 0:
-		sb.border_width_bottom = border_bottom
-		sb.border_color = border_color
-	return sb
+	return UiKit.flat(color, radius, border_bottom, border_color, margin)
 
 
 func _style_button(btn: Button, bg: Color, fg: Color, font_size: int) -> void:
-	var normal: StyleBoxFlat = _flat(bg, 36, 10, bg.darkened(0.28), 20.0)
-	var pressed: StyleBoxFlat = _flat(bg.darkened(0.1), 36, 3, bg.darkened(0.28), 20.0)
-	pressed.content_margin_top = 27.0
-	var disabled_bg: Color = bg.lerp(COLOR_LOCKED, 0.65)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", normal)
-	btn.add_theme_stylebox_override("hover_pressed", pressed)
-	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_stylebox_override("disabled", _flat(disabled_bg, 36, 10, disabled_bg.darkened(0.2), 20.0))
-	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	btn.add_theme_color_override("font_color", fg)
-	btn.add_theme_color_override("font_hover_color", fg)
-	btn.add_theme_color_override("font_pressed_color", fg)
-	btn.add_theme_color_override("font_focus_color", fg)
-	btn.add_theme_color_override("font_disabled_color", fg.lerp(COLOR_MUTED_TEXT, 0.6))
-	btn.add_theme_font_size_override("font_size", font_size)
-	btn.focus_mode = Control.FOCUS_NONE
-	_add_press_feel(btn)
+	UiKit.style_button(btn, bg, fg, font_size, 36, 20.0)
 
 
 func _add_press_feel(btn: Button) -> void:
@@ -315,36 +289,7 @@ func _add_press_feel(btn: Button) -> void:
 
 ## Konfettiexplosion (färgade bitar som faller) på en skärmposition.
 func _confetti(at: Vector2, amount: int = 46, rain: bool = false) -> void:
-	var p: CPUParticles2D = CPUParticles2D.new()
-	p.position = at
-	p.amount = amount
-	p.one_shot = true
-	p.explosiveness = 0.95 if not rain else 0.2
-	p.lifetime = 1.6 if not rain else 3.0
-	p.direction = Vector2(0, -1) if not rain else Vector2(0, 1)
-	p.spread = 70.0 if not rain else 25.0
-	p.initial_velocity_min = 520.0 if not rain else 120.0
-	p.initial_velocity_max = 980.0 if not rain else 320.0
-	p.gravity = Vector2(0, 1500) if not rain else Vector2(0, 260)
-	p.angular_velocity_min = -720.0
-	p.angular_velocity_max = 720.0
-	p.scale_amount_min = 9.0
-	p.scale_amount_max = 18.0
-	if rain:
-		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		p.emission_rect_extents = Vector2(get_viewport_rect().size.x * 0.5, 10)
-	var ramp: Gradient = Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-	ramp.colors = PackedColorArray([Color("e63946"), Color("ffbe0b"), Color("3a86ff"), Color("2bb673"), Color("ff70a6"), Color("9d4edd")])
-	p.color_initial_ramp = ramp
-	var fade: Gradient = Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.8, 1.0])
-	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
-	p.color_ramp = fade
-	p.z_index = 50
-	add_child(p)
-	p.emitting = true
-	get_tree().create_timer(p.lifetime + 0.5).timeout.connect(p.queue_free)
+	Fx.confetti(self, at, amount, rain, get_viewport_rect().size.x)
 
 
 ## Övergång in i en station: helskärm i stationens färg med ikon och namn som tonar bort.
@@ -373,7 +318,7 @@ func _station_intro(station: Dictionary) -> void:
 	title.add_theme_color_override("font_outline_color", color.darkened(0.45))
 	title.add_theme_constant_override("outline_size", 24)
 	box.add_child(title)
-	icon.pivot_offset = Vector2(540, 130)
+	icon.resized.connect(func() -> void: icon.pivot_offset = icon.size * 0.5)
 	icon.scale = Vector2(0.4, 0.4)
 	var tw: Tween = cover.create_tween()
 	tw.tween_property(icon, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -425,7 +370,6 @@ func _connect_signals() -> void:
 	build_listen_button.pressed.connect(_on_build_listen_pressed)
 	next_station_button.pressed.connect(_on_next_station_pressed)
 	to_map_button.pressed.connect(_on_result_map_pressed)
-	AudioManager.voice_missing.connect(_on_voice_missing)
 	LevelManager.progress_changed.connect(_on_progress_changed)
 
 
@@ -499,12 +443,6 @@ func _update_step(step: int) -> void:
 				dot.scale = Vector2(0.5, 0.5)
 				dot.create_tween().tween_property(dot, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_step_name.text = str(STEP_NAMES[step]) if step >= 0 and step < STEP_NAMES.size() else ""
-	var dots: PackedStringArray = PackedStringArray()
-	for i in STEP_NAMES.size():
-		var c: Color = COLOR_GOOD_TEXT if i < step else (COLOR_ACCENT if i == step else Color("b8c2cc"))
-		dots.append("[color=#%s]%s[/color]" % [c.to_html(false), "●" if i <= step else "○"])
-	step_label.text = "[center]%s     [color=#%s][b]%d/%d · %s[/b][/color][/center]" % [
-		" ".join(dots), COLOR_ACCENT.to_html(false), step + 1, STEP_NAMES.size(), str(STEP_NAMES[step])]
 
 
 func _switch_panel(target: Control) -> void:
@@ -521,9 +459,12 @@ func _switch_panel(target: Control) -> void:
 	if holder is PanelContainer:
 		base_x = holder.get_theme_stylebox("panel").get_margin(SIDE_LEFT)
 	target.position.x = base_x + 90.0
+	if _panel_tween != null and _panel_tween.is_valid():
+		_panel_tween.kill()
 	var tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(target, "modulate:a", 1.0, 0.3)
 	tw.tween_property(target, "position:x", base_x, 0.3)
+	_panel_tween = tw
 	tw.chain().tween_callback(func() -> void:
 		if holder is Container:
 			(holder as Container).queue_sort())
@@ -542,6 +483,7 @@ func _go_to_map(play_sound: bool = true) -> void:
 	AudioManager.stop_voice()
 	_clear_children(game_layer)
 	result_overlay.visible = false
+	_free_result_rays()
 	_refresh_map(_pending_unlock_from)
 	_pending_unlock_from = -1
 	map_panel.visible = true
@@ -564,11 +506,6 @@ func _update_mute_buttons() -> void:
 	var icon: String = "🔇" if AudioManager.muted else "🔊"
 	mute_button.text = icon
 	map_mute_button.text = icon
-
-
-func _on_voice_missing(_path: String) -> void:
-	# Röstfiler som saknas hoppas tyst över (lägg ljud i res://audio/, se audio/README.md).
-	pass
 
 
 func _show_toast(text: String) -> void:
@@ -665,15 +602,16 @@ func _process(delta: float) -> void:
 
 func _on_loading_finished() -> void:
 	_loading_done = true
+	set_process(false)
 	AudioManager.play_sfx("win")
 	loading_bar.visible = false
 	if _bar_marker != null:
 		_bar_marker.visible = false
 	play_button.visible = true
 	play_button.scale = Vector2.ZERO
-	var tw: Tween = create_tween()
+	var tw: Tween = play_button.create_tween()
 	tw.tween_property(play_button, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var pulse: Tween = create_tween().set_loops()
+	var pulse: Tween = play_button.create_tween().set_loops()
 	pulse.tween_interval(0.5)
 	pulse.tween_property(play_button, "scale", Vector2(1.07, 1.07), 0.45).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(play_button, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_SINE)
@@ -688,6 +626,8 @@ func _on_play_pressed() -> void:
 		if pulse is Tween:
 			(pulse as Tween).kill()
 	AudioManager.play_sfx("whoosh")
+	start_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	play_button.disabled = true
 	var tw: Tween = create_tween()
 	tw.tween_property(start_panel, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(start_panel.hide)
@@ -705,6 +645,7 @@ const MapPath = preload("res://scripts/map_path.gd")
 
 
 var _pending_unlock_from: int = -1
+var _panel_tween: Tween
 var _stop_nodes: Dictionary = {}
 var _arusha_marker: TextureRect
 
@@ -712,10 +653,12 @@ var _arusha_marker: TextureRect
 func _refresh_map(celebrate_from: int = -1) -> void:
 	map_title.text = LevelManager.game_title
 	map_subtitle.text = LevelManager.game_subtitle
-	map_progress_label.text = "🔤 %d / %d shkronja     ⭐ %d" % [
-		LevelManager.get_learned_count(), LevelManager.total_letters, LevelManager.collected_stars]
+	_update_map_light_text()
 	_clear_children(station_list)
 	var count: int = LevelManager.stations.size()
+	if count == 0:
+		_refresh_dock()
+		return
 	var current: int = _current_station_index()
 	var celebrate: bool = celebrate_from >= 0 and celebrate_from + 1 < count
 	var shown_current: int = celebrate_from if celebrate else current
@@ -874,9 +817,7 @@ func _add_station_stop(parent: Control, index: int, center: Vector2, is_current:
 	parent.add_child(btn)
 	_stop_nodes[index]["button"] = btn
 	if is_current:
-		var pulse: Tween = btn.create_tween().set_loops()
-		pulse.tween_property(btn, "scale", Vector2(1.07, 1.07), 0.7).set_trans(Tween.TRANS_SINE)
-		pulse.tween_property(btn, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
+		_pulse_stop(btn)
 
 	# stationsnummer uppe till vänster
 	var number: Label = _badge_label(str(index + 1), 40, Color.WHITE, bg.darkened(0.35) if unlocked else Color("9aa3ad"), 34)
@@ -891,7 +832,7 @@ func _add_station_stop(parent: Control, index: int, center: Vector2, is_current:
 		_stop_nodes[index]["lock"] = lock
 	elif stars > 0:
 		var star_pill: Label = Label.new()
-		star_pill.text = "⭐".repeat(stars) + "⚪".repeat(3 - stars)
+		star_pill.text = _stars_text(stars)
 		star_pill.add_theme_font_size_override("font_size", 40)
 		star_pill.add_theme_stylebox_override("normal", _flat(Color.WHITE, 30, 6, Color("e0a100"), 8.0))
 		star_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -975,13 +916,19 @@ func _play_unlock(path: Control, from: int, to: int) -> void:
 	if bear != null and bear.has_meta("bob"):
 		(bear.get_meta("bob") as Tween).kill()
 	var travel: float = 1.6
+	var width: float = path.custom_minimum_size.x
+	var p_from: Vector2 = path.call("point_at", float(from))
+	var p_to: Vector2 = path.call("point_at", float(to))
+	# Startar exakt där Arusha står (bredvid stoppet) och landar bredvid nästa stopp – inget ryck.
+	var off_from: Vector2 = (bear.position - p_from) if bear != null else Vector2.ZERO
+	var off_to: Vector2 = _arusha_spot(p_to, width) - p_to
 	var tw: Tween = path.create_tween()
 	tw.tween_method(func(v: float) -> void:
 		path.set("progress", v)
 		if bear != null and is_instance_valid(bear):
-			var f: float = v - float(from)
+			var f: float = clampf(v - float(from), 0.0, 1.0)
 			var hop: float = absf(sin(f * PI * 3.0)) * 70.0
-			bear.position = path.call("point_at", v) - Vector2(75, 110 + hop)
+			bear.position = path.call("point_at", v) + off_from.lerp(off_to, f) - Vector2(0, hop)
 	, float(from), float(to), travel).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var hops: Tween = create_tween()
 	for k in 3:
@@ -1015,14 +962,26 @@ func _play_unlock(path: Control, from: int, to: int) -> void:
 	var fresh: Dictionary = _stop_nodes.get(to, {})
 	var btn: Control = fresh.get("button", null)
 	if btn != null:
+		Fx.kill(btn, "pulse")
 		btn.scale = Vector2(0.4, 0.4)
 		var pop: Tween = btn.create_tween()
 		pop.tween_property(btn, "scale", Vector2(1.2, 1.2), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		pop.tween_property(btn, "scale", Vector2.ONE, 0.2)
+		pop.tween_callback(_pulse_stop.bind(btn))
 		var new_path: Control = station_list.get_child(0) if station_list.get_child_count() > 0 else null
 		if new_path != null:
 			_map_burst(new_path, btn.position + btn.size * 0.5, ["🎉", "🎊", "⭐", "✨"], 16, 230.0)
 	AudioManager.play_sfx("win")
+
+
+## Den aktuella stationen andas långsamt (tweenen sparas så att upplåsnings-poppen kan ta över).
+func _pulse_stop(btn: Control) -> void:
+	Fx.kill(btn, "pulse")
+	btn.scale = Vector2.ONE
+	var pulse: Tween = btn.create_tween().set_loops()
+	btn.set_meta("pulse", pulse)
+	pulse.tween_property(btn, "scale", Vector2(1.07, 1.07), 0.7).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(btn, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
 
 
 func _map_burst(parent: Control, at: Vector2, symbols: Array, count: int, distance: float) -> void:
@@ -1042,15 +1001,20 @@ func _map_burst(parent: Control, at: Vector2, symbols: Array, count: int, distan
 		tw.chain().tween_callback(p.queue_free)
 
 
+## Var Arusha står vid ett stopp: bredvid stationen, på den sida som har mest plats.
+func _arusha_spot(center: Vector2, width: float) -> Vector2:
+	var on_right: bool = center.x < width * 0.5
+	return Vector2(center.x + (STOP_RADIUS + 10.0 if on_right else -STOP_RADIUS - 160.0), center.y - 40.0)
+
+
 func _add_arusha_marker(parent: Control, center: Vector2) -> void:
 	var bear: TextureRect = TextureRect.new()
-	bear.texture = load("res://images/games/bear.png") as Texture2D
+	bear.texture = _load_texture("res://images/games/bear.png")
 	bear.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bear.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bear.size = Vector2(150, 150)
 	bear.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var on_right: bool = center.x < parent.custom_minimum_size.x * 0.5
-	bear.position = Vector2(center.x + (STOP_RADIUS + 10.0 if on_right else -STOP_RADIUS - 160.0), center.y - 40.0)
+	bear.position = _arusha_spot(center, parent.custom_minimum_size.x)
 	parent.add_child(bear)
 	ArushaAvatar.dress(bear, LevelManager.equipped)
 	_arusha_marker = bear
@@ -1061,19 +1025,7 @@ func _add_arusha_marker(parent: Control, center: Vector2) -> void:
 
 
 func _badge_label(text: String, size_px: int, fg: Color, bg: Color, radius: int) -> Label:
-	var l: Label = Label.new()
-	l.text = text
-	l.custom_minimum_size = Vector2(radius * 2, radius * 2)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size_px)
-	l.add_theme_color_override("font_color", fg)
-	l.add_theme_stylebox_override("normal", _flat(bg, radius, 5, Color(0, 0, 0, 0.18), 0.0))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var font: Font = _get_title_font()
-	if font != null:
-		l.add_theme_font_override("font", font)
-	return l
+	return UiKit.badge(text, size_px, fg, bg, radius)
 
 
 func _style_map_header() -> void:
@@ -1146,6 +1098,7 @@ func _start_station(index: int) -> void:
 	AudioManager.play_sfx("whoosh")
 	map_panel.visible = false
 	result_overlay.visible = false
+	_free_result_rays()
 	var st: Dictionary = LevelManager.get_station(index)
 	%Backdrop.set("tint", st.get("color", COLOR_PRIMARY))
 	var accent: Color = st.get("color", COLOR_PRIMARY)
@@ -1172,10 +1125,8 @@ func _show_discover_letter() -> void:
 	discover_counter.text = "Shkronja %d nga %d" % [discover_index + 1, station_letters.size()]
 	letter_button.text = "%s %s" % [letter, letter.to_lower()]
 	var accent: Color = LevelManager.get_station(station_index).get("color", COLOR_PRIMARY)
-	_paint_button(letter_button, accent)
-	letter_button.add_theme_color_override("font_color", Color.WHITE)
-	letter_button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	letter_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	# Samma 3D-stil som övriga knappar (trycks ner), men i stationens färg.
+	UiKit.style_button(letter_button, accent, Color.WHITE, -1, 36, 20.0)
 	letter_button.add_theme_color_override("font_outline_color", accent.darkened(0.45))
 	letter_button.add_theme_constant_override("outline_size", 26)
 	word_label.text = _highlight_word(str(entry["word_al"]), letter)
@@ -1389,11 +1340,20 @@ func _show_build_word() -> void:
 	var distractor_count: int = clampi(MAX_TILES - build_target.size(), 0, 2)
 	pool.append_array(LevelManager.get_distractor_tiles(station_index, build_target, distractor_count))
 	pool.shuffle()
+	# Brickbredd efter tillgängligt utrymme så att sex brickor med digrafer (DH, GJ, ZH …) alltid får plats.
+	var sep: float = float(tiles_row.get_theme_constant("separation"))
+	var avail: float = tiles_row.size.x if tiles_row.size.x > 100.0 else get_viewport_rect().size.x - 160.0
+	var tile_w: float = clampf((avail - sep * float(pool.size() - 1)) / float(pool.size()), 104.0, 140.0)
+	var has_digraph: bool = false
+	for t in pool:
+		if t.length() > 1:
+			has_digraph = true
 	for i in pool.size():
 		var tile: Button = Button.new()
 		tile.text = pool[i]
-		tile.custom_minimum_size = Vector2(140, 160)
-		_style_button(tile, COLOR_TILE, COLOR_TEXT, 68)
+		tile.custom_minimum_size = Vector2(tile_w, 160)
+		var fs: int = 68 if not has_digraph else (56 if tile_w >= 130.0 else 50)
+		UiKit.style_button(tile, COLOR_TILE, COLOR_TEXT, fs, 36, 8.0)
 		tiles_row.add_child(tile)
 		tile.pressed.connect(_on_tile_pressed.bind(tile))
 		tile.modulate.a = 0.0
@@ -1489,7 +1449,7 @@ func _free_board() -> void:
 
 
 func _start_trace() -> void:
-	current_screen = Screen.DISCOVER
+	current_screen = Screen.TRACE
 	_update_step(1)
 	var picks: Array[Dictionary] = []
 	picks.assign(station_letters)
@@ -1500,21 +1460,22 @@ func _start_trace() -> void:
 	var station: Dictionary = LevelManager.get_station(station_index)
 	board.call("setup", picks, station.get("color", COLOR_PRIMARY))
 	var session: int = _session_id
-	board.connect("finished", func(_m: int) -> void:
-		if session == _session_id:
-			score += 50
+	board.connect("finished", func(m: int) -> void:
+		# Ritmissar sänker poängen men inte stjärnorna – skrivandet är övning.
+		if session == _session_id and current_screen == Screen.TRACE:
+			score += maxi(20, 50 - 10 * m)
 			_start_quiz())
 
 
 func _start_pairs() -> void:
-	current_screen = Screen.QUIZ
+	current_screen = Screen.PAIRS
 	_update_step(3)
 	var board: VBoxContainer = PairBoard.new()
 	_show_board(board)
 	board.call("setup", station_letters)
 	var session: int = _session_id
 	board.connect("finished", func(m: int) -> void:
-		if session == _session_id:
+		if session == _session_id and current_screen == Screen.PAIRS:
 			mistakes += m
 			score += maxi(20, 80 - 20 * m)
 			_start_build())
@@ -1537,13 +1498,28 @@ func _start_review() -> void:
 	score = 0
 	quiz_queue.clear()
 	for l in weak:
-		quiz_queue.append(LevelManager.find_letter(l))
+		var entry: Dictionary = LevelManager.find_letter(l)
+		if not entry.is_empty():
+			quiz_queue.append(entry)
+	if quiz_queue.is_empty():
+		_review_mode = false
+		map_panel.visible = true
+		_show_toast("Bravo! Nuk ka shkronja për të përsëritur.")
+		return
 	_update_hud(false)
 	station_label.text = "🔁 Përsëritje"
-	step_label.text = "[center][b]Përsërit shkronjat që ishin të vështira[/b][/center]"
+	_show_review_step()
 	current_screen = Screen.QUIZ
 	quiz_index = 0
 	_show_quiz_question()
+
+
+## Under repetitionen visar stegraden bara "🔁 Përsëritje" i stället för stationens sex steg.
+func _show_review_step() -> void:
+	if _step_bar != null:
+		_clear_children(_step_bar)
+	if _step_name != null:
+		_step_name.text = "🔁 Përsërit shkronjat e vështira"
 
 
 func _finish_review() -> void:
@@ -1608,15 +1584,38 @@ func _on_dock(action: String) -> void:
 
 
 func open_screen(screen_name: String) -> Control:
+	if not SCREENS.has(screen_name):
+		push_warning("Okänd skärm: %s" % screen_name)
+		return null
+	var path: String = str(SCREENS[screen_name])
+	var script: GDScript = load(path) as GDScript if ResourceLoader.exists(path) else null
+	if script == null:
+		push_warning("Kunde inte ladda %s" % path)
+		return null
+	var screen: Control = script.new() as Control
+	if screen == null:
+		return null
 	if _open_screen != null and is_instance_valid(_open_screen):
 		_open_screen.queue_free()
-	var screen: Control = (load(str(SCREENS[screen_name])) as GDScript).new() as Control
 	add_child(screen)
 	_open_screen = screen
 	screen.connect("closed", func() -> void:
 		_open_screen = null
-		_refresh_map())
+		_update_map_light())
 	return screen
+
+
+func _update_map_light_text() -> void:
+	map_progress_label.text = "🔤 %d / %d shkronja     ⭐ %d" % [
+		LevelManager.get_learned_count(), LevelManager.total_letters, LevelManager.collected_stars]
+
+
+## Efter Albumi/Arusha/Ngjyros: uppdatera bara siffror, knapprad och Arushas kläder – bygg inte om kartan.
+func _update_map_light() -> void:
+	_update_map_light_text()
+	if _arusha_marker != null and is_instance_valid(_arusha_marker):
+		ArushaAvatar.dress(_arusha_marker, LevelManager.equipped)
+	_refresh_dock()
 
 
 # ---------- Moment 4: Lojë (minispel) ----------
@@ -1631,7 +1630,11 @@ func _start_mini_game() -> void:
 	current_screen = Screen.GAME
 	_update_step(5)
 	_clear_children(game_layer)
-	var game: MiniGameBase = (load(path) as PackedScene).instantiate() as MiniGameBase
+	var scene: PackedScene = load(path) as PackedScene
+	var game: MiniGameBase = scene.instantiate() as MiniGameBase if scene != null else null
+	if game == null:
+		_finish_station()
+		return
 	game_layer.add_child(game)
 	game.game_finished.connect(_on_mini_game_finished)
 	game.game_exited.connect(_on_mini_game_exited)
@@ -1692,12 +1695,13 @@ func _show_result(stars: int) -> void:
 	for i in star_nodes.size():
 		var star: Label = star_nodes[i]
 		star.scale = Vector2.ZERO
-		star.pivot_offset = star.custom_minimum_size * 0.5
 		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.4, 0.35)
 
 	await get_tree().process_frame
 	if session != _session_id:
 		return
+	for star in star_nodes:
+		star.pivot_offset = star.size * 0.5
 	result_card.pivot_offset = result_card.size * 0.5
 	result_card.scale = Vector2(0.7, 0.7)
 	AudioManager.play_sfx("win")
@@ -1714,13 +1718,22 @@ func _show_result(stars: int) -> void:
 		tw.tween_property(star, "scale", Vector2.ONE, 0.12)
 
 
-func _result_rays() -> void:
+## Den roterande solstrålen bakom resultatkortet snurrar i evighet – ta bort den när kortet stängs.
+func _free_result_rays() -> void:
 	var old: Node = result_overlay.get_node_or_null("Rays")
 	if old != null:
+		result_overlay.remove_child(old)
 		old.queue_free()
+
+
+func _result_rays() -> void:
+	_free_result_rays()
+	var tex: Texture2D = _load_texture("res://images/map/sun_rays.png")
+	if tex == null:
+		return
 	var rays: TextureRect = TextureRect.new()
 	rays.name = "Rays"
-	rays.texture = load("res://images/map/sun_rays.png") as Texture2D
+	rays.texture = tex
 	rays.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rays.size = Vector2(1500, 1500)
 	rays.position = get_viewport_rect().size * 0.5 - rays.size * 0.5 + Vector2(0, -180)
@@ -1784,43 +1797,19 @@ func _clear_children(node: Node) -> void:
 
 
 func _bounce(ctrl: Control, amount: float = 1.2) -> void:
-	if not is_instance_valid(ctrl):
-		return
-	ctrl.pivot_offset = ctrl.size * 0.5
-	var tw: Tween = create_tween()
-	tw.tween_property(ctrl, "scale", Vector2(amount, amount), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	Fx.bounce(ctrl, amount)
 
 
 func _wiggle(ctrl: Control) -> void:
-	var tw: Tween = create_tween()
-	tw.tween_property(ctrl, "rotation_degrees", -7.0, 0.07)
-	tw.tween_property(ctrl, "rotation_degrees", 7.0, 0.1)
-	tw.tween_property(ctrl, "rotation_degrees", -4.0, 0.08)
-	tw.tween_property(ctrl, "rotation_degrees", 0.0, 0.08)
+	Fx.wiggle(ctrl)
 
 
 func _shake(ctrl: Control) -> void:
-	if ctrl.has_meta("shake_tween"):
-		var old: Variant = ctrl.get_meta("shake_tween")
-		if old is Tween and (old as Tween).is_valid():
-			(old as Tween).kill()
-	if not ctrl.has_meta("shake_origin_x"):
-		ctrl.set_meta("shake_origin_x", ctrl.position.x)
-	var origin_x: float = float(ctrl.get_meta("shake_origin_x"))
-	var tw: Tween = create_tween()
-	ctrl.set_meta("shake_tween", tw)
-	for i in 5:
-		var offset: float = 20.0 if i % 2 == 0 else -20.0
-		tw.tween_property(ctrl, "position:x", origin_x + offset * (1.0 - i * 0.15), 0.045)
-	tw.tween_property(ctrl, "position:x", origin_x, 0.05)
-	tw.tween_callback(ctrl.remove_meta.bind("shake_origin_x"))
+	Fx.shake(ctrl)
 
 
 func _flash(ctrl: Control, color: Color) -> void:
-	var tw: Tween = create_tween()
-	tw.tween_property(ctrl, "modulate", color, 0.08)
-	tw.tween_property(ctrl, "modulate", Color.WHITE, 0.35)
+	Fx.flash(ctrl, color)
 
 
 func _fly_star(from_global: Vector2) -> void:

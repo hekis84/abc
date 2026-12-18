@@ -52,25 +52,31 @@ static func label(text: String, font_size: int, color: Color = TEXT, outline: Co
 	return l
 
 
+## Gemensam 3D-knappstil (tjock underkant som trycks ner). Används av kartan, momenten och skärmarna.
+static func style_button(b: Button, bg: Color, fg: Color, font_size: int, radius: int = 34, margin: float = 16.0) -> void:
+	var normal: StyleBoxFlat = flat(bg, radius, 10, bg.darkened(0.28), margin)
+	var pressed: StyleBoxFlat = flat(bg.darkened(0.1), radius, 3, bg.darkened(0.28), margin)
+	pressed.content_margin_top = margin + 7.0
+	var disabled_bg: Color = bg.lerp(Color("c9d1dc"), 0.65)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", normal)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
+	b.add_theme_stylebox_override("disabled", flat(disabled_bg, radius, 10, disabled_bg.darkened(0.2), margin))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, fg)
+	b.add_theme_color_override("font_disabled_color", fg.lerp(Color("5c6b7a"), 0.6))
+	if font_size > 0:
+		b.add_theme_font_size_override("font_size", font_size)
+
+
 static func button(text: String, bg: Color, fg: Color, font_size: int, min_size: Vector2) -> Button:
 	var b: Button = Button.new()
 	b.text = text
 	b.custom_minimum_size = min_size
 	b.focus_mode = Control.FOCUS_NONE
-	var normal: StyleBoxFlat = flat(bg, 34, 10, bg.darkened(0.28), 16.0)
-	var pressed: StyleBoxFlat = flat(bg.darkened(0.1), 34, 3, bg.darkened(0.28), 16.0)
-	pressed.content_margin_top = 23.0
-	var disabled: StyleBoxFlat = flat(bg.lerp(Color("c9d1dc"), 0.65), 34, 10, Color("aab3bf"), 16.0)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", normal)
-	b.add_theme_stylebox_override("pressed", pressed)
-	b.add_theme_stylebox_override("hover_pressed", pressed)
-	b.add_theme_stylebox_override("disabled", disabled)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, fg)
-	b.add_theme_color_override("font_disabled_color", fg.lerp(Color("7a8794"), 0.6))
-	b.add_theme_font_size_override("font_size", font_size)
+	style_button(b, bg, fg, font_size)
 	var f: Font = title_font()
 	if f != null:
 		b.add_theme_font_override("font", f)
@@ -82,16 +88,26 @@ static func button(text: String, bg: Color, fg: Color, font_size: int, min_size:
 	return b
 
 
+## Rund siffer-/textbricka (t.ex. stationsnummer).
+static func badge(text: String, size_px: int, fg: Color, bg: Color, radius: int) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.custom_minimum_size = Vector2(radius * 2, radius * 2)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size_px)
+	l.add_theme_color_override("font_color", fg)
+	l.add_theme_stylebox_override("normal", flat(bg, radius, 5, Color(0, 0, 0, 0.18), 0.0))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f: Font = title_font()
+	if f != null:
+		l.add_theme_font_override("font", f)
+	return l
+
+
 static func pop(ctrl: Control, amount: float = 1.25) -> void:
-	ctrl.pivot_offset = ctrl.size * 0.5
-	var tw: Tween = ctrl.create_tween()
-	tw.tween_property(ctrl, "scale", Vector2(amount, amount), 0.1)
-	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	Fx.bounce(ctrl, amount)
 
 
 static func shake(ctrl: Control) -> void:
-	var origin: float = ctrl.position.x
-	var tw: Tween = ctrl.create_tween()
-	for i in 4:
-		tw.tween_property(ctrl, "position:x", origin + (14.0 if i % 2 == 0 else -14.0), 0.04)
-	tw.tween_property(ctrl, "position:x", origin, 0.04)
+	Fx.shake(ctrl, 14.0)
