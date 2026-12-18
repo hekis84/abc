@@ -24,7 +24,7 @@ const LOADING_TIME: float = 2.6
 ## Startbilden (images/start_bg.png) är 1080×1920. Rubrik, banner och tipsrad är inritade i bilden;
 ## laddningsbaren och knappen placeras ovanpå med dessa bildkoordinater.
 const START_IMAGE_SIZE: Vector2 = Vector2(1080, 1920)
-const START_TRACK_RECT: Rect2 = Rect2(122, 1660, 836, 62)
+const START_TRACK_RECT: Rect2 = Rect2(123, 1655, 834, 60)
 const START_BUTTON_RECT: Rect2 = Rect2(92, 1508, 896, 252)
 
 @onready var hud: PanelContainer = %HUD
