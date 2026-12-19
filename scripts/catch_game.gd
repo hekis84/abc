@@ -32,9 +32,10 @@ func _process(delta: float) -> void:
 	if finished:
 		return
 	_spawn_timer -= delta
-	if _spawn_timer <= 0.0:
+	if _spawn_timer <= 0.0 and not _round_pause:
 		_spawn()
-		_spawn_timer = randf_range(0.85, 1.25) / speed
+		# senare omgångar: tätare
+		_spawn_timer = randf_range(0.85, 1.25) / speed * lerpf(1.0, 0.78, difficulty())
 	var catch_y: float = basket.position.y + 70.0
 	var basket_center: float = basket.position.x + basket.size.x * 0.5
 	for token in _tokens.duplicate():
@@ -44,11 +45,22 @@ func _process(delta: float) -> void:
 		t.position.x += sin(t.position.y * 0.01 + sway) * 40.0 * delta
 		t.rotation = sin(t.position.y * 0.008 + sway) * 0.15
 		var center: Vector2 = t.position + Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
-		if center.y >= catch_y and center.y <= catch_y + 110.0 and absf(center.x - basket_center) < CATCH_HALF_WIDTH:
+		if center.y >= catch_y and center.y <= catch_y + 110.0 and absf(center.x - basket_center) < CATCH_HALF_WIDTH - 18.0 * round_index:
 			_catch(t, center)
 		elif t.position.y > size.y + 20.0:
 			_tokens.erase(t)
 			t.queue_free()
+
+
+## Ny omgång: bokstäverna som redan faller hör till den gamla bokstaven – blås bort dem.
+func _on_new_round() -> void:
+	for t in _tokens:
+		var tw: Tween = t.create_tween().set_parallel(true)
+		tw.tween_property(t, "scale", Vector2.ZERO, 0.25)
+		tw.tween_property(t, "modulate:a", 0.0, 0.25)
+		tw.chain().tween_callback(t.queue_free)
+	_tokens.clear()
+	_spawn_timer = 1.4
 
 
 func _spawn() -> void:

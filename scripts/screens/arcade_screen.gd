@@ -150,22 +150,23 @@ func config_for(type: String, station: int) -> Dictionary:
 	var own: Dictionary = st.get("mini_game", {})
 	var letters: Array[Dictionary] = LevelManager.get_letters(station)
 	if type == "memory":
-		return {"type": "memory", "mode": "letter", "goal": mini(6, memory_letters(station).size())}
+		return {"type": "memory", "mode": "letter", "goal": 4, "rounds": 3}
 	# stationens eget spel med sina regler (t.ex. ordläge) varannan gång, annars en slumpad bokstav
 	if str(own.get("type", "")) == type and randf() < 0.5:
-		return own.duplicate(true)
+		return LevelManager.game_config(station, own, 3)
 	var target: String = str(letters[randi() % letters.size()]["letter"]) if not letters.is_empty() else "A"
 	return {
 		"type": type,
 		"mode": "letter",
 		"target": target,
 		"goal": 4 if type == "jump" else 5,
-		"speed": 0.9,
+		"speed": 0.95,
+		"rounds": 3,
 		"fruits": own.get("fruits", ["🍎", "🍓"]),
 	}
 
 
-## Kujtesa: stationens bokstäver först, fylls på till 6 med andra inlärda bokstäver.
+## Kujtesa: stationens bokstäver först, fylls på till 12 med andra inlärda bokstäver (tre omgångar: 4, 6, 8 par).
 func memory_letters(station: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	out.append_array(LevelManager.get_letters(station))
@@ -175,10 +176,9 @@ func memory_letters(station: int) -> Array[Dictionary]:
 			extra.append_array(LevelManager.get_letters(i))
 	extra.shuffle()
 	for e in extra:
-		if out.size() >= 6:
+		if out.size() >= 12:
 			break
 		out.append(e)
-	out.shuffle()
 	return out
 
 

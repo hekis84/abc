@@ -201,6 +201,21 @@ func get_build_words(index: int) -> Array[Dictionary]:
 	return result
 
 
+## Minispelets regler med omgångar: stationernas egna ord blir omgång 2, 3 … i ordläget.
+## Standard: 2 omgångar på de tre första stationerna, sedan 3.
+func game_config(index: int, base: Dictionary, rounds: int = -1) -> Dictionary:
+	var cfg: Dictionary = base.duplicate(true)
+	cfg["rounds"] = rounds if rounds > 0 else (2 if index < 3 else 3)
+	if str(cfg.get("mode", "")) == "word":
+		# först stationens egna ord, sedan ord från tidigare stationer (bokstäver barnet redan kan)
+		var words: Array = []
+		for i in range(index, -1, -1):
+			for w in get_build_words(i):
+				words.append((w["tiles"] as Array).duplicate())
+		cfg["words"] = words
+	return cfg
+
+
 func is_station_playable(index: int) -> bool:
 	var station: Dictionary = get_station(index)
 	if station.is_empty():

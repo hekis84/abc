@@ -1741,7 +1741,7 @@ func _start_mini_game() -> void:
 	game_layer.add_child(game)
 	game.game_finished.connect(_on_mini_game_finished)
 	game.game_exited.connect(_on_mini_game_exited)
-	game.start(config, station_letters)
+	game.start(LevelManager.game_config(station_index, config), station_letters)
 	AudioManager.play_sfx("whoosh")
 
 

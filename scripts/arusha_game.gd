@@ -24,6 +24,7 @@ var _highest_y: float = 0.0
 var _touch_dirs: Dictionary = {}
 ## Fingrets x-position (Arusha glider dit). -1 = inget finger.
 var _finger_x: float = -1.0
+var _missing_time: float = 0.0
 var _playing: bool = false
 ## Sätts av automatiska tester för att styra utan pekskärm.
 var test_dir: float = 0.0
@@ -56,11 +57,21 @@ func _begin() -> void:
 
 func _spawn_row() -> void:
 	_highest_y -= randf_range(185.0, 225.0) * clampf(speed, 0.85, 1.1)
-	var w: float = randf_range(320.0, 420.0)
+	# senare omgångar: smalare plattformar
+	var shrink: float = 45.0 * float(round_index)
+	var w: float = randf_range(320.0 - shrink, 420.0 - shrink)
 	# nästa plattform aldrig för långt i sidled från förra
 	var prev_x: float = _platforms[_platforms.size() - 1].position.x if not _platforms.is_empty() else size.x * 0.5
 	var x: float = clampf(prev_x + randf_range(-380.0, 380.0), 30.0, size.x - w - 30.0)
-	_add_platform(x, _highest_y, w, randf() < 0.7)
+	# från omgång 2 glider en del plattformar i sidled (de bär inga bokstäver)
+	var moving: bool = round_index >= 1 and randf() < 0.22 * float(round_index)
+	_add_platform(x, _highest_y, w, randf() < 0.7 and not moving)
+	if moving:
+		var p: Control = _platforms[_platforms.size() - 1]
+		p.set_meta("move_x", x)
+		p.set_meta("move_amp", minf(160.0, minf(x - 20.0, size.x - w - 20.0 - x) + 120.0))
+		p.set_meta("move_phase", randf() * TAU)
+		(p.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("f9c74f")
 
 
 func _add_platform(x: float, y: float, w: float, with_item: bool) -> void:
@@ -105,6 +116,11 @@ func _physics_process(delta: float) -> void:
 
 	_vel.x = dir * MOVE_SPEED
 	_vel.y += GRAVITY * delta
+	var now: float = Time.get_ticks_msec() / 1000.0
+	for p in _platforms:
+		if p.has_meta("move_x"):
+			var amp: float = float(p.get_meta("move_amp"))
+			p.position.x = clampf(float(p.get_meta("move_x")) + sin(now * 1.3 * speed + float(p.get_meta("move_phase"))) * amp, 10.0, size.x - p.size.x - 10.0)
 	var prev_feet: float = arusha.position.y + arusha.size.y
 	arusha.position += _vel * delta
 	var half: float = arusha.size.x * 0.5
@@ -138,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	while _highest_y > -world.position.y - 300.0:
 		_spawn_row()
 	_cleanup(view_bottom)
-	_ensure_needed_token(view_bottom)
+	_ensure_needed_token(view_bottom, delta)
 
 	var center: Vector2 = arusha.position + arusha.size * 0.5
 	var needed: String = expected_text()
@@ -147,7 +163,7 @@ func _physics_process(delta: float) -> void:
 		var tc: Vector2 = t.position + Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
 		var dist: float = tc.distance_to(center)
 		# magnet: rätt bokstav dras mot Arusha när hon är nära
-		if str(t.get_meta("text")) == needed and dist < MAGNET_DISTANCE:
+		if str(t.get_meta("text")) == needed and dist < MAGNET_DISTANCE - 55.0 * float(round_index):
 			t.position += (center - tc).normalized() * minf(dist, 520.0 * delta)
 			tc = t.position + Vector2(TOKEN_SIZE, TOKEN_SIZE) * 0.5
 			dist = tc.distance_to(center)
@@ -181,24 +197,36 @@ func _squash() -> void:
 
 ## Det ska alltid finnas en rätt bokstav inom räckhåll. Annars (bokstaven missad, ny bokstav i ordet,
 ## eller Arusha studsar på mattan utan att klättra) läggs en ovanför en plattform strax över henne.
-func _ensure_needed_token(view_bottom: float) -> void:
+func _ensure_needed_token(view_bottom: float, delta: float) -> void:
 	var needed: String = expected_text()
 	if needed == "":
 		return
 	var feet: float = arusha.position.y + arusha.size.y
 	var view_top: float = -world.position.y
+	# finns rätt bokstav någonstans framför (även en bit ovanför skärmen) behövs ingen hjälp
 	for t in _tokens:
-		if str(t.get_meta("text")) == needed and t.position.y > view_top - 400.0 and t.position.y < view_bottom - MAT_HEIGHT:
+		if str(t.get_meta("text")) == needed and t.position.y > view_top - 1400.0 and t.position.y < view_bottom - MAT_HEIGHT:
+			_missing_time = 0.0
 			return
-	# närmaste plattform ovanför fötterna som går att nå (en mattstuds räcker ~750 px)
+	_missing_time += delta
+	if _missing_time < 2.5:
+		return
+	# en plattform en–två rader upp (inte direkt framför näsan); annars närmaste nåbara
 	var best: Control = null
+	var fallback: Control = null
 	for p in _platforms:
+		if p.has_meta("move_x") or p.position.y <= view_top + 120.0:
+			continue
 		var rise: float = feet - p.position.y
-		if rise > 60.0 and rise < 650.0 and p.position.y > view_top + 120.0:
-			if best == null or p.position.y > best.position.y:
-				best = p
+		if rise > 330.0 and rise < 650.0 and (best == null or p.position.y < best.position.y):
+			best = p
+		elif rise > 60.0 and rise < 650.0 and (fallback == null or p.position.y > fallback.position.y):
+			fallback = p
+	if best == null:
+		best = fallback
 	if best == null:
 		return
+	_missing_time = 0.0
 	var token: Control = _make_token({"text": needed, "kind": "letter"})
 	token.position = Vector2(best.position.x + best.size.x * 0.5 - TOKEN_SIZE * 0.5, best.position.y - TOKEN_SIZE - 150.0)
 	world.add_child(token)

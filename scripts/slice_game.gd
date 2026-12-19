@@ -38,8 +38,10 @@ func _process(delta: float) -> void:
 		return
 	var d: float = delta * speed
 	_wave_timer -= delta
-	if _wave_timer <= 0.0:
-		var count: int = 1 if randf() < 0.45 else (2 if randf() < 0.75 else 3)
+	if _wave_timer <= 0.0 and not _round_pause:
+		# senare omgångar: fler föremål i varje kast
+		var diff: float = difficulty()
+		var count: int = 1 if randf() < lerpf(0.45, 0.15, diff) else (2 if randf() < lerpf(0.75, 0.5, diff) else 3)
 		for i in count:
 			_throw()
 		_wave_timer = randf_range(1.15, 1.6) / speed
@@ -53,6 +55,17 @@ func _process(delta: float) -> void:
 		if vel.y > 0.0 and node.position.y > size.y + 60.0:
 			_items.erase(item)
 			node.queue_free()
+
+
+func _on_new_round() -> void:
+	for item in _items:
+		var node: Control = item["node"]
+		var tw: Tween = node.create_tween().set_parallel(true)
+		tw.tween_property(node, "scale", Vector2.ZERO, 0.25)
+		tw.tween_property(node, "modulate:a", 0.0, 0.25)
+		tw.chain().tween_callback(node.queue_free)
+	_items.clear()
+	_wave_timer = 1.4
 
 
 func _throw() -> void:

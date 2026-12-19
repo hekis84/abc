@@ -1,6 +1,6 @@
 extends MiniGameBase
 ## Minispel – "Kujtesa": vänd två kort i taget och hitta paren bokstav ↔ bild.
-## Spelas från Lojëra. goal = antal par (3–6). Fel räknas bara när ett kort man redan sett väljs fel –
+## Spelas från Lojëra. Tre omgångar: 4, 6 och 8 par. Fel räknas bara när ett kort man redan sett väljs fel –
 ## att vända nya kort är aldrig fel.
 
 const FLIP_TIME: float = 0.13
@@ -25,14 +25,69 @@ func _begin() -> void:
 	move_child(backdrop, 1)
 	_title.text = "Kujtesa"
 	_info.text = "Gjej çiftet: shkronja + fotografia"
-	# goal sattes av start() från config; använd så många bokstäver som får plats
-	for entry in _letters:
-		if _pairs.size() >= goal:
-			break
-		_pairs.append(entry)
+	_choose_pairs(pairs_for_round(0))
 	goal = _pairs.size()
+	_make_slots()
 	await get_tree().process_frame
 	_deal()
+
+
+## Antal par per omgång: 4 → 6 → 8 (med en omgång: config-målet).
+func pairs_for_round(i: int) -> int:
+	if rounds <= 1:
+		return _base_goal
+	return [4, 6, 8, 8, 8][i]
+
+
+## Väljer par: helst bokstäver som inte varit med i förra omgången.
+func _choose_pairs(count: int) -> void:
+	var previous: Dictionary = {}
+	for e in _pairs:
+		previous[str(e["letter"])] = true
+	var fresh: Array[Dictionary] = []
+	var used: Array[Dictionary] = []
+	for e in _letters:
+		if previous.has(str(e["letter"])):
+			used.append(e)
+		else:
+			fresh.append(e)
+	if round_index > 0:
+		fresh.shuffle()
+		used.shuffle()
+	_pairs.clear()
+	for e in fresh + used:
+		if _pairs.size() >= count:
+			break
+		_pairs.append(e)
+
+
+func _setup_round(i: int) -> void:
+	speed = _base_speed
+	_choose_pairs(pairs_for_round(i))
+	goal = _pairs.size()
+
+
+func _title_text() -> String:
+	return "Kujtesa"
+
+
+func _hint_text() -> String:
+	return "Gjej çiftet: shkronja + fotografia"
+
+
+func _on_new_round() -> void:
+	_open.clear()
+	_seen.clear()
+	_busy = true
+	for c in _cards:
+		var tw: Tween = c.create_tween().set_parallel(true)
+		tw.tween_property(c, "scale", Vector2.ZERO, 0.25)
+		tw.tween_property(c, "rotation", 0.6, 0.25)
+		tw.chain().tween_callback(c.queue_free)
+	_cards.clear()
+	get_tree().create_timer(1.3).timeout.connect(func() -> void:
+		_deal()
+		_busy = false)
 
 
 func _deal() -> void:
@@ -238,4 +293,4 @@ func _match(a: Button, b: Button) -> void:
 		_info.text = "Çifte: %d / %d" % [progress, goal]
 		_busy = false
 		if progress >= goal:
-			_finish())
+			_on_goal_reached())

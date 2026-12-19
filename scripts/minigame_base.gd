@@ -8,6 +8,8 @@ extends Control
 ##   word        brickor i ordning, t.ex. ["DH", "Ë", "M", "B"] (mode word)
 ##   goal        antal rätta bokstäver som behövs (mode letter/fruit)
 ##   speed       tempo, 0.6–1.4 (1.0 = normalt)
+##   rounds      antal omgångar (1–5). Varje ny omgång: ny bokstav/nytt ord, snabbare och fler felbokstäver.
+##   words       (ordläge) fler ord för omgång 2, 3 … – listor med brickor
 ##   fruits      frukter som dyker upp som bonus
 ##   bonus_fruit frukten som ger dubbelpoäng tillsammans med målbokstaven (mode fruit)
 
@@ -37,6 +39,17 @@ var mistakes: int = 0
 var finished: bool = false
 ## Om fel bokstäver ska räknas som fel (stjärnor). Av i hoppspelet, där man inte alltid kan undvika dem.
 var penalize_wrong: bool = true
+## Omgångar: 0-baserat index och totalt antal.
+var round_index: int = 0
+var rounds: int = 1
+
+var _base_speed: float = 1.0
+var _base_goal: int = 5
+var _round_targets: Array[String] = []
+var _round_words: Array = []
+## Kort paus när en ny omgång börjar (spelen skapar inga nya föremål då).
+var _round_pause: bool = false
+var _round_label: Label
 
 var _letters: Array[Dictionary] = []
 var _letter_pool: Array[String] = []
@@ -86,8 +99,129 @@ func start(config: Dictionary, station_letters: Array[Dictionary]) -> void:
 		goal = int(config.get("goal", 5))
 		if not _letter_pool.has(target):
 			_letter_pool.append(target)
+	_base_speed = speed
+	_base_goal = goal
+	_plan_rounds(config)
 	_build_header()
 	_begin()
+
+
+## Bestämmer bokstäver/ord för varje omgång.
+func _plan_rounds(config: Dictionary) -> void:
+	rounds = clampi(int(config.get("rounds", 1)), 1, 5)
+	if mode == "word":
+		_round_words = [word_tiles.duplicate()]
+		var seen: Dictionary = {"-".join(PackedStringArray(word_tiles)): true}
+		# stationens egna ord först (de ligger först i listan), blandade inom sig
+		var extra: Array = (config.get("words", []) as Array).duplicate()
+		for w in extra:
+			var tiles: Array[String] = []
+			for t in w:
+				tiles.append(str(t).to_upper())
+			var key: String = "-".join(PackedStringArray(tiles))
+			if tiles.size() >= 2 and not seen.has(key):
+				seen[key] = true
+				_round_words.append(tiles)
+				for t in tiles:
+					if not _letter_pool.has(t):
+						_letter_pool.append(t)
+		rounds = mini(rounds, _round_words.size())
+	else:
+		_round_targets = [target]
+		var others: Array[String] = []
+		for t in _letter_pool:
+			if t != target:
+				others.append(t)
+		others.shuffle()
+		while _round_targets.size() < rounds and not others.is_empty():
+			_round_targets.append(others.pop_front())
+		while _round_targets.size() < rounds:
+			_round_targets.append(target)
+
+
+## Hur långt in i spelet man är: 0.0 i första omgången, 1.0 i sista.
+func difficulty() -> float:
+	return float(round_index) / float(maxi(1, rounds - 1)) if rounds > 1 else 0.0
+
+
+## Sätter bokstav/ord/mål för omgång i (kan överskrivas, t.ex. Kujtesa).
+func _setup_round(i: int) -> void:
+	if mode == "word":
+		word_tiles.assign(_round_words[i])
+		goal = word_tiles.size()
+	else:
+		target = _round_targets[i]
+		goal = _base_goal + i  # en till per omgång
+	speed = minf(_base_speed * (1.0 + 0.16 * i), 1.6)
+
+
+## Anropas när målet för omgången är nått.
+func _on_goal_reached() -> void:
+	if round_index < rounds - 1:
+		_next_round()
+	else:
+		_finish()
+
+
+func _next_round() -> void:
+	round_index += 1
+	progress = 0
+	_since_needed = 0
+	_setup_round(round_index)
+	_make_slots()
+	_title.text = _title_text()
+	_info.text = _hint_text()
+	_update_round_label()
+	_on_new_round()
+	_round_pause = true
+	AudioManager.play_sfx("levelup")
+	var old_banner: Node = get_node_or_null("RoundBanner")
+	if old_banner != null:
+		old_banner.name = "OldBanner"
+		old_banner.queue_free()
+	var banner: Label = Label.new()
+	banner.name = "RoundBanner"
+	banner.text = "Raundi %d / %d\n%s" % [round_index + 1, rounds, "Më shpejt! 🚀" if round_index < rounds - 1 else "I fundit! 🏁"]
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner.add_theme_font_size_override("font_size", 104)
+	banner.add_theme_color_override("font_color", Color("ffd166"))
+	banner.add_theme_color_override("font_outline_color", Color("1d3557"))
+	banner.add_theme_constant_override("outline_size", 24)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _font != null:
+		banner.add_theme_font_override("font", _font)
+	banner.z_index = 60
+	add_child(banner)
+	banner.pivot_offset = size * 0.5
+	banner.scale = Vector2(0.4, 0.4)
+	var tw: Tween = banner.create_tween()
+	tw.tween_property(banner, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(func() -> void:
+		_round_pause = false
+		banner.queue_free())
+	if is_instance_valid(_round_label):
+		Fx.bounce(_round_label, 1.4)
+
+
+## Spelens egen städning när en ny omgång börjar (t.ex. ta bort fallande bokstäver med gammal bokstav).
+func _on_new_round() -> void:
+	pass
+
+
+func _title_text() -> String:
+	if mode == "word":
+		return "%s fjalën!" % _verb()
+	return "%s shkronjën: %s" % [_verb(), _display(target)]
+
+
+func _update_round_label() -> void:
+	if is_instance_valid(_round_label):
+		_round_label.text = "%d/%d" % [round_index + 1, rounds]
+		_round_label.visible = rounds > 1
 
 
 ## Spelens egen start (överskrivs).
@@ -141,34 +275,28 @@ func _build_header() -> void:
 	_title.add_theme_constant_override("outline_size", 20)
 	if _font != null:
 		_title.add_theme_font_override("font", _font)
-	if mode == "word":
-		_title.text = "%s fjalën!" % _verb()
-	else:
-		_title.text = "%s shkronjën: %s" % [_verb(), _display(target)]
+	_title.text = _title_text()
 	row.add_child(_title)
-	var spacer: Control = Control.new()
-	spacer.custom_minimum_size = Vector2(120, 0)
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(spacer)
+	# omgångsräknare uppe till höger (där det annars är tomt)
+	_round_label = Label.new()
+	_round_label.custom_minimum_size = Vector2(120, 120)
+	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_round_label.add_theme_font_size_override("font_size", 46)
+	_round_label.add_theme_color_override("font_color", Color.WHITE)
+	_round_label.add_theme_stylebox_override("normal", _flat(Color(0.11, 0.21, 0.34, 0.55), 60, 0, Color.TRANSPARENT))
+	_round_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _font != null:
+		_round_label.add_theme_font_override("font", _font)
+	row.add_child(_round_label)
+	_update_round_label()
 
 	_slots_row = HBoxContainer.new()
 	_slots_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_slots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slots_row.add_theme_constant_override("separation", 12)
 	header.add_child(_slots_row)
-	for i in goal:
-		var slot: Label = Label.new()
-		slot.custom_minimum_size = Vector2(96, 96)
-		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slot.add_theme_font_size_override("font_size", 46)
-		slot.add_theme_color_override("font_color", Color.WHITE)
-		if _font != null:
-			slot.add_theme_font_override("font", _font)
-		slot.add_theme_stylebox_override("normal", _flat(Color(1, 1, 1, 0.55), 48, 6, Color(1, 1, 1, 0.8)))
-		slot.text = ""
-		_slots_row.add_child(slot)
-		_progress_slots.append(slot)
+	_make_slots()
 
 	_info = Label.new()
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -180,6 +308,26 @@ func _build_header() -> void:
 		_info.add_theme_font_override("font", _font)
 	_info.text = _hint_text()
 	header.add_child(_info)
+
+
+func _make_slots() -> void:
+	for c in _slots_row.get_children():
+		c.queue_free()
+	_progress_slots.clear()
+	var slot_size: float = 96.0 if goal <= 7 else 80.0
+	for i in goal:
+		var slot: Label = Label.new()
+		slot.custom_minimum_size = Vector2(slot_size, slot_size)
+		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slot.add_theme_font_size_override("font_size", 46 if goal <= 7 else 38)
+		slot.add_theme_color_override("font_color", Color.WHITE)
+		if _font != null:
+			slot.add_theme_font_override("font", _font)
+		slot.add_theme_stylebox_override("normal", _flat(Color(1, 1, 1, 0.55), 48, 6, Color(1, 1, 1, 0.8)))
+		slot.text = ""
+		_slots_row.add_child(slot)
+		_progress_slots.append(slot)
 
 
 func _hint_text() -> String:
@@ -211,9 +359,15 @@ func _pick_item() -> Dictionary:
 	_since_needed += 1
 	var needed: String = expected_text()
 	var roll: float = randf()
-	if _since_needed >= 3 or roll < 0.42:
+	var d: float = difficulty()
+	# senare omgångar: rätt bokstav mer sällan, fler felbokstäver och hinder
+	var needed_chance: float = lerpf(0.42, 0.27, d)
+	var max_gap: int = 3 if d < 0.5 else 4
+	if _since_needed >= max_gap or roll < needed_chance:
 		_since_needed = 0
 		return {"text": needed, "kind": "letter"}
+	if round_index >= 1 and mode != "fruit" and roll > 1.0 - 0.07 * float(round_index):
+		return {"text": OBSTACLE, "kind": "obstacle"}
 	if mode == "fruit":
 		if roll < 0.56:
 			return {"text": bonus_fruit, "kind": "fruit"}
@@ -297,7 +451,7 @@ func _handle_item(text: String, kind: String, at: Vector2) -> bool:
 		_float_text("+%d" % points, at, Color.WHITE)
 		_update_info()
 		if progress >= goal:
-			_finish()
+			_on_goal_reached()
 		return true
 	if penalize_wrong:
 		mistakes += 1
@@ -331,10 +485,11 @@ func _finish() -> void:
 	if finished:
 		return
 	finished = true
+	# felgränser växer med antalet omgångar (1 omgång: ≤2 fel = 3★, ≤5 = 2★)
 	var stars: int = 3
-	if mistakes > 5:
+	if mistakes > 2 + 3 * rounds:
 		stars = 1
-	elif mistakes > 2:
+	elif mistakes > 1 + rounds:
 		stars = 2
 	AudioManager.play_sfx("win")
 	var overlay: ColorRect = ColorRect.new()
@@ -349,7 +504,7 @@ func _finish() -> void:
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	overlay.add_child(box)
 	var big: Label = Label.new()
-	big.text = "Bravo!\n" + "⭐".repeat(stars) + "\nMbaroi!"
+	big.text = "Bravo!\n" + "⭐".repeat(stars) + ("\n%d raunde!" % rounds if rounds > 1 else "\nMbaroi!")
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	big.add_theme_font_size_override("font_size", 120)
 	big.add_theme_color_override("font_color", Color("ffd166"))
