@@ -24,10 +24,13 @@ const SCREENS: Dictionary = {
 	"wardrobe": "res://scripts/screens/wardrobe_screen.gd",
 	"diploma": "res://scripts/screens/diploma_screen.gd",
 	"coloring": "res://scripts/screens/coloring_screen.gd",
+	"arcade": "res://scripts/screens/arcade_screen.gd",
+	"parents": "res://scripts/screens/parents_screen.gd",
 }
 const MINI_GAME_SCENES: Dictionary = {
 	"catch": "res://scenes/CatchGame.tscn",
 	"slice": "res://scenes/SliceGame.tscn",
+	"memory": "res://scenes/MemoryGame.tscn",
 	"jump": "res://scenes/ArushaGame.tscn",
 }
 const CHIP_COLORS: Array = ["e63946", "ff8c42", "ffbe0b", "2bb673", "00b4d8", "3a86ff", "9d4edd"]
@@ -1549,11 +1552,105 @@ func _refresh_dock() -> void:
 	_dock_button("📒", "Albumi", Color("ff70a6"), "album")
 	_dock_button("🐻", "Arusha", Color("f4a261"), "wardrobe")
 	_dock_button("🎨", "Ngjyros", Color("ff8fab"), "coloring")
+	_dock_button("🎮", "Lojëra", Color("2bb673"), "arcade")
 	var weak: int = LevelManager.weak_letters(6).size()
 	if weak > 0:
 		_dock_button("🔁", "Përsërit", Color("9d4edd"), "review", weak)
 	if LevelManager.is_journey_complete():
 		_dock_button("🎓", "Diplomë", Color("e63946"), "diploma")
+	# sex knappar får plats: bredden delas på antalet
+	var n: int = _dock.get_child_count()
+	var w: float = minf(180.0, (get_viewport_rect().size.x - 40.0 - 14.0 * float(n - 1)) / float(n))
+	for b in _dock.get_children():
+		(b as Control).custom_minimum_size = Vector2(w, 180)
+		var dot: Node = b.get_node_or_null("Badge")
+		if dot != null:
+			(dot as Control).position = Vector2(w - 48.0, -14)
+	_refresh_corner_buttons()
+
+
+# ---------- Kugghjul (föräldrar) och dagens gåva ----------
+
+var _parents_button: Button
+var _gift_button: Button
+
+
+func _refresh_corner_buttons() -> void:
+	if _parents_button == null:
+		var row: Control = map_mute_button.get_parent()
+		var spacer: Control = row.get_node_or_null("MapHeaderSpacer")
+		_parents_button = UiKit.button("⚙️", Color(1, 1, 1, 0.55), COLOR_TEXT, 54, Vector2(120, 120))
+		_parents_button.name = "ParentsButton"
+		_parents_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_parents_button.pressed.connect(func() -> void:
+			AudioManager.play_sfx("tap")
+			open_screen("parents"))
+		row.add_child(_parents_button)
+		row.move_child(_parents_button, 0)
+		if spacer != null:
+			spacer.visible = false
+	if _gift_button == null:
+		_gift_button = UiKit.button("🎁", Color("ffd166"), COLOR_TEXT, 86, Vector2(150, 150))
+		_gift_button.name = "GiftButton"
+		_gift_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		_gift_button.offset_left = -186.0
+		_gift_button.offset_right = -36.0
+		_gift_button.offset_top = 430.0
+		_gift_button.offset_bottom = 580.0
+		_gift_button.pressed.connect(_open_daily_gift)
+		map_panel.add_child(_gift_button)
+		var wob: Tween = _gift_button.create_tween().set_loops()
+		_gift_button.pivot_offset = Vector2(75, 75)
+		wob.tween_property(_gift_button, "rotation_degrees", -9.0, 0.18)
+		wob.tween_property(_gift_button, "rotation_degrees", 9.0, 0.24)
+		wob.tween_property(_gift_button, "rotation_degrees", 0.0, 0.18)
+		wob.tween_interval(1.6)
+	_gift_button.visible = LevelManager.can_claim_gift()
+
+
+func _open_daily_gift() -> void:
+	var got: Dictionary = LevelManager.claim_daily_gift()
+	_gift_button.visible = false
+	if got.is_empty():
+		return
+	AudioManager.play_sfx("win")
+	var shade: ColorRect = ColorRect.new()
+	shade.name = "GiftPopup"
+	shade.color = Color(0.05, 0.1, 0.25, 0.6)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _flat(Color.WHITE, 60, 14, Color("e0a100"), 40.0))
+	card.custom_minimum_size = Vector2(820, 0)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	shade.add_child(card)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 18)
+	card.add_child(box)
+	box.add_child(UiKit.label("🎁", 190))
+	box.add_child(UiKit.label("Dhurata e ditës!", 76, COLOR_ACCENT, Color.WHITE, 18))
+	box.add_child(UiKit.label("+%d ⭐" % int(got["stars"]), 110, Color("f4a300"), Color("1d3557"), 22))
+	var streak: int = int(got["streak"])
+	var streak_text: String = "🔥 %d ditë radhazi!" % streak if streak > 1 else "Kthehu nesër për më shumë yje!"
+	box.add_child(UiKit.label(streak_text, 46, COLOR_TEXT))
+	var ok_button: Button = UiKit.button("Faleminderit! 👍", Color("2bb673"), Color.WHITE, 50, Vector2(600, 140))
+	ok_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(ok_button)
+	ok_button.pressed.connect(func() -> void:
+		AudioManager.play_sfx("tap")
+		_update_map_light_text()
+		var tw: Tween = shade.create_tween()
+		tw.tween_property(shade, "modulate:a", 0.0, 0.25)
+		tw.tween_callback(shade.queue_free))
+	await get_tree().process_frame
+	card.pivot_offset = card.size * 0.5
+	card.scale = Vector2(0.3, 0.3)
+	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_confetti(Vector2(get_viewport_rect().size.x * 0.5, get_viewport_rect().size.y * 0.42), 70)
 
 
 func _dock_button(icon: String, text: String, color: Color, action: String, badge: int = 0) -> void:
@@ -1569,6 +1666,7 @@ func _dock_button(icon: String, text: String, color: Color, action: String, badg
 		var dot: Label = UiKit.label(str(badge), 34, Color.WHITE)
 		dot.add_theme_stylebox_override("normal", UiKit.flat(COLOR_ACCENT, 28, 0, Color.TRANSPARENT, 4.0))
 		dot.custom_minimum_size = Vector2(56, 56)
+		dot.name = "Badge"
 		dot.position = Vector2(132, -14)
 		b.add_child(dot)
 	b.pressed.connect(_on_dock.bind(action))
@@ -1601,7 +1699,11 @@ func open_screen(screen_name: String) -> Control:
 	_open_screen = screen
 	screen.connect("closed", func() -> void:
 		_open_screen = null
-		_update_map_light())
+		_update_mute_buttons()
+		if screen.get("needs_refresh") == true:
+			_refresh_map()
+		else:
+			_update_map_light())
 	return screen
 
 

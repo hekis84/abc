@@ -111,3 +111,8 @@ static func pop(ctrl: Control, amount: float = 1.25) -> void:
 
 static func shake(ctrl: Control) -> void:
 	Fx.shake(ctrl, 14.0)
+
+
+## Färg som går att läsa med vit text: pastellfärger blir mättade och lite mörkare, men behåller sin kulör.
+static func readable(c: Color) -> Color:
+	return Color.from_hsv(c.h, maxf(c.s, 0.72), minf(c.v, 0.86))

@@ -25,6 +25,11 @@ var letter_errors: Dictionary = {}
 var owned_items: Array[String] = []
 var equipped: Dictionary = {}
 var child_name: String = ""
+## Daglig gåva: senaste dag (ÅÅÅÅ-MM-DD) och antal dagar i rad.
+var last_gift_day: String = ""
+var gift_streak: int = 0
+## Antal minispel spelade i Lojëra (visas för föräldrarna).
+var games_played: int = 0
 ## Uppslag bokstav -> bokstavsdata (med "station"), byggs en gång när datan laddas.
 var _letter_index: Dictionary = {}
 
@@ -415,6 +420,54 @@ func set_muted(value: bool) -> void:
 	save_progress()
 
 
+# ---------------------------------------------------------------- daglig gåva
+
+static func _today() -> String:
+	return Time.get_date_string_from_system()
+
+
+static func _day_before(day: String) -> String:
+	var unix: int = Time.get_unix_time_from_datetime_string(day + "T12:00:00")
+	return Time.get_date_string_from_unix_time(unix - 86400)
+
+
+func can_claim_gift(today: String = "") -> bool:
+	return last_gift_day != (today if today != "" else _today())
+
+
+## Hur många stjärnor dagens gåva ger: 3 första dagen, sedan +1 per dag i rad upp till 6.
+static func gift_reward(streak: int) -> int:
+	return clampi(2 + streak, 3, 6)
+
+
+## Öppnar dagens gåva. Returnerar {"stars": int, "streak": int}, eller tom ordbok om den redan är öppnad.
+func claim_daily_gift(today: String = "") -> Dictionary:
+	var day: String = today if today != "" else _today()
+	if last_gift_day == day:
+		return {}
+	gift_streak = gift_streak + 1 if last_gift_day == _day_before(day) else 1
+	last_gift_day = day
+	var stars: int = gift_reward(gift_streak)
+	collected_stars += stars
+	save_progress()
+	progress_changed.emit()
+	return {"stars": stars, "streak": gift_streak}
+
+
+func record_game_played() -> void:
+	games_played += 1
+	save_progress()
+
+
+## Stationer med minst en stjärna (deras bokstäver har barnet lärt sig) – används av Lojëra.
+func completed_stations() -> Array[int]:
+	var out: Array[int] = []
+	for i in stations.size():
+		if is_station_playable(i) and get_station_stars(i) > 0:
+			out.append(i)
+	return out
+
+
 func reset_progress() -> void:
 	station_stars.clear()
 	learned_letters.clear()
@@ -422,6 +475,9 @@ func reset_progress() -> void:
 	letter_errors.clear()
 	owned_items.clear()
 	equipped.clear()
+	last_gift_day = ""
+	gift_streak = 0
+	games_played = 0
 	child_name = ""  # nytt barn = nytt namn på diplomet; ljud av/på är en enhetsinställning och behålls
 	save_progress()
 	progress_changed.emit()
@@ -437,6 +493,9 @@ func save_progress() -> void:
 		"owned_items": owned_items,
 		"equipped": equipped,
 		"child_name": child_name,
+		"last_gift_day": last_gift_day,
+		"gift_streak": gift_streak,
+		"games_played": games_played,
 	}
 	# Atomisk skrivning: skriv till .tmp, stäng, byt sedan namn. En krasch mitt i skrivningen lämnar den gamla filen hel.
 	var file: FileAccess = FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
@@ -496,6 +555,9 @@ func load_progress() -> void:
 				learned_letters.append(text)
 	collected_stars = int(data.get("collected_stars", 0))
 	muted = bool(data.get("muted", false))
+	last_gift_day = str(data.get("last_gift_day", ""))
+	gift_streak = int(data.get("gift_streak", 0))
+	games_played = int(data.get("games_played", 0))
 	var raw_errors: Variant = data.get("letter_errors", {})
 	if typeof(raw_errors) == TYPE_DICTIONARY:
 		for k in raw_errors:
