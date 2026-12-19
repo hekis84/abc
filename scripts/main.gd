@@ -1033,6 +1033,7 @@ func _badge_label(text: String, size_px: int, fg: Color, bg: Color, radius: int)
 
 func _style_map_header() -> void:
 	_map_scroll().scroll_deadzone = 18
+	UiKit.make_touch_scroll(_map_scroll())
 	var font: Font = _get_title_font()
 	if font != null:
 		map_title.add_theme_font_override("font", font)

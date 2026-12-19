@@ -61,6 +61,7 @@ func build(title: String, top: Color, bottom: Color, scrollable: bool = true) ->
 		sc.scroll_deadzone = 18
 		root.add_child(sc)
 		sc.add_child(body)
+		UiKit.make_touch_scroll(sc)
 	else:
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		root.add_child(body)

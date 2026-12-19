@@ -116,3 +116,88 @@ static func shake(ctrl: Control) -> void:
 ## Färg som går att läsa med vit text: pastellfärger blir mättade och lite mörkare, men behåller sin kulör.
 static func readable(c: Color) -> Color:
 	return Color.from_hsv(c.h, maxf(c.s, 0.72), minf(c.v, 0.86))
+
+
+## Gör en ScrollContainer lätt att dra med fingret, oavsett vad som ligger i den:
+## - alla rutor/knappar i den (även sådana som läggs till senare) släpper igenom dragningen (MOUSE_FILTER_PASS)
+## - en knapp man börjat trycka på avbryts när innehållet rört sig > CANCEL_PX, så att scroll aldrig blir ett tryck
+##   (gäller även håll-in-knappar: button_up skickas så att deras timer stoppas)
+const SCROLL_CANCEL_PX: float = 14.0
+
+static func make_touch_scroll(sc: ScrollContainer) -> void:
+	if sc.has_meta("touch_scroll"):
+		return
+	sc.set_meta("touch_scroll", true)
+	sc.scroll_deadzone = 18
+	var state: Dictionary = {"button": null, "start": Vector2.ZERO, "edits": [], "down": Vector2.ZERO}
+	var cancel_check: Callable = func(_v: float) -> void:
+		var b: Variant = state["button"]
+		if b == null or not is_instance_valid(b):
+			return
+		var now: Vector2 = Vector2(sc.scroll_horizontal, sc.scroll_vertical)
+		if now.distance_to(state["start"]) > SCROLL_CANCEL_PX:
+			var btn: BaseButton = b
+			state["button"] = null
+			if not btn.disabled:
+				btn.disabled = true   # nollställer knappens tryck-läge – släppet räknas inte som tryck
+				btn.set_deferred("disabled", false)
+			btn.button_up.emit()
+	sc.get_v_scroll_bar().value_changed.connect(cancel_check)
+	sc.get_h_scroll_bar().value_changed.connect(cancel_check)
+	var prepare: Callable = func(node: Node) -> void:
+		if not (node is Control) or node == sc or not sc.is_ancestor_of(node) or node.has_meta("touch_ready"):
+			return
+		node.set_meta("touch_ready", true)
+		var c: Control = node
+		if c is LineEdit or c is TextEdit:
+			# textfält fångar alltid drag (textmarkering) – släpp igenom och öppna dem på ett kort tryck i stället
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			(state["edits"] as Array).append(c)
+			return
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
+		if c is BaseButton:
+			var btn: BaseButton = c
+			btn.button_down.connect(func() -> void:
+				state["button"] = btn
+				state["start"] = Vector2(sc.scroll_horizontal, sc.scroll_vertical))
+			btn.button_up.connect(func() -> void:
+				if state["button"] == btn:
+					state["button"] = null)
+	sc.gui_input.connect(func(e: InputEvent) -> void:
+		var is_press: bool = (e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch
+		if not is_press:
+			return
+		var p: Vector2 = sc.get_global_transform() * (e as InputEvent).get("position")
+		if e.is_pressed():
+			state["down"] = p
+			return
+		if p.distance_to(state["down"]) > 20.0:
+			return
+		for edit in state["edits"]:
+			if not is_instance_valid(edit):
+				continue
+			var ed: Control = edit
+			if ed.is_visible_in_tree() and ed.get_global_rect().has_point(p):
+				ed.grab_focus()
+				if ed is LineEdit:
+					(ed as LineEdit).caret_column = (ed as LineEdit).text.length()
+				return
+			if ed.has_focus():
+				ed.release_focus())
+	var walk: Callable = func(root: Node, self_ref: Callable) -> void:
+		prepare.call(root)
+		for child in root.get_children():
+			self_ref.call(child, self_ref)
+	walk.call(sc, walk)
+	var hook: Callable = func() -> void:
+		var tree: SceneTree = sc.get_tree()
+		if not tree.node_added.is_connected(prepare):
+			tree.node_added.connect(prepare)
+		sc.tree_exiting.connect(func() -> void:
+			if tree.node_added.is_connected(prepare):
+				tree.node_added.disconnect(prepare), CONNECT_ONE_SHOT)
+	if sc.is_inside_tree():
+		hook.call()
+	else:
+		sc.tree_entered.connect(hook, CONNECT_ONE_SHOT)
