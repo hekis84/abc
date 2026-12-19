@@ -103,6 +103,7 @@ func fill_at(local: Vector2) -> bool:
 	_palette.set_pixel(id % ColoringBook.PALETTE_SIZE, id / ColoringBook.PALETTE_SIZE, _color)
 	_palette_tex.update(_palette)
 	ColoringBook.save_palette(page, _palette)
+	LevelManager.bump_stat("fills")
 	AudioManager.play_sfx("pop")
 	if not _rewarded and ColoringBook.colored_ratio(page, _palette) >= 0.8:
 		_rewarded = true

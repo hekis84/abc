@@ -30,6 +30,17 @@ var last_gift_day: String = ""
 var gift_streak: int = 0
 ## Antal minispel spelade i Lojëra (visas för föräldrarna).
 var games_played: int = 0
+## Svårighetsnivå: "easy" (Lehtë), "normal" (Normale), "hard" (Sfidë). Väljs i föräldrahörnet.
+var difficulty_level: String = "normal"
+## Kronor från stationernas utmaning (Sfida): station-id -> true.
+var station_crowns: Dictionary = {}
+## Räknare för medaljer: games, memory_perfect, fills, reviews, hard_stations, fish, words, stars_earned.
+var stats: Dictionary = {}
+## Upplåsta medaljer: id -> datum.
+var medals: Dictionary = {}
+
+signal medal_unlocked(id: String)
+
 ## Uppslag bokstav -> bokstavsdata (med "station"), byggs en gång när datan laddas.
 var _letter_index: Dictionary = {}
 
@@ -206,6 +217,21 @@ func get_build_words(index: int) -> Array[Dictionary]:
 func game_config(index: int, base: Dictionary, rounds: int = -1) -> Dictionary:
 	var cfg: Dictionary = base.duplicate(true)
 	cfg["rounds"] = rounds if rounds > 0 else (2 if index < 3 else 3)
+	# svårighetsnivå: tempo, antal omgångar, mål och hur ofta rätt bokstav dyker upp
+	var spd: float = float(cfg.get("speed", 1.0))
+	match difficulty_level:
+		"easy":
+			cfg["speed"] = spd * 0.82
+			cfg["rounds"] = maxi(1, int(cfg["rounds"]) - 1)
+			cfg["assist"] = 0.12
+			if cfg.has("goal"):
+				cfg["goal"] = maxi(3, int(cfg["goal"]) - 2)
+		"hard":
+			cfg["speed"] = spd * 1.15
+			cfg["rounds"] = int(cfg["rounds"]) + 1
+			cfg["assist"] = -0.06
+			if cfg.has("goal"):
+				cfg["goal"] = int(cfg["goal"]) + 1
 	if str(cfg.get("mode", "")) == "word":
 		# först stationens egna ord, sedan ord från tidigare stationer (bokstäver barnet redan kan)
 		var words: Array = []
@@ -412,6 +438,7 @@ func mark_letter_learned(letter: String) -> void:
 
 func add_collected_stars(amount: int) -> void:
 	collected_stars += amount
+	stats["stars_earned"] = int(stats.get("stars_earned", 0)) + maxi(amount, 0)
 	save_progress()
 	progress_changed.emit()
 
@@ -461,17 +488,143 @@ func claim_daily_gift(today: String = "") -> Dictionary:
 	if last_gift_day == day:
 		return {}
 	gift_streak = gift_streak + 1 if last_gift_day == _day_before(day) else 1
+	stats["best_streak"] = maxi(int(stats.get("best_streak", 0)), gift_streak)
 	last_gift_day = day
 	var stars: int = gift_reward(gift_streak)
 	collected_stars += stars
+	stats["stars_earned"] = int(stats.get("stars_earned", 0)) + stars
 	save_progress()
 	progress_changed.emit()
+	check_medals()
 	return {"stars": stars, "streak": gift_streak}
 
 
 func record_game_played() -> void:
 	games_played += 1
+	bump_stat("games")
+
+
+## Ökar en räknare, sparar och kollar medaljer.
+func bump_stat(key: String, amount: int = 1) -> void:
+	stats[key] = int(stats.get(key, 0)) + amount
 	save_progress()
+	check_medals()
+
+
+# ---------------------------------------------------------------- svårighet
+
+const DIFFICULTIES: Array[String] = ["easy", "normal", "hard"]
+
+
+func set_difficulty(level: String) -> void:
+	if DIFFICULTIES.has(level):
+		difficulty_level = level
+		save_progress()
+
+
+## Timer för stationens utmaning (sekunder) och antal bokstäver att hitta.
+func boss_rules() -> Dictionary:
+	match difficulty_level:
+		"easy":
+			return {"time": 50.0, "goal": 8}
+		"hard":
+			return {"time": 30.0, "goal": 12}
+	return {"time": 40.0, "goal": 10}
+
+
+# ---------------------------------------------------------------- kronor
+
+## Regler för stationens utmaning (Sfida e kurorës).
+func boss_config(index: int) -> Dictionary:
+	var rules: Dictionary = boss_rules()
+	var letters: Array[Dictionary] = get_letters(index)
+	var pool: Array[String] = []
+	for e in letters:
+		pool.append(str(e["letter"]).to_upper())
+	# blanda in några bokstäver från tidigare stationer
+	var earlier: Array[String] = []
+	for i in index:
+		for e in get_letters(i):
+			earlier.append(str(e["letter"]).to_upper())
+	earlier.shuffle()
+	pool.append_array(earlier.slice(0, 4))
+	return {"type": "boss", "mode": "letter", "target": pool[0], "goal": int(rules["goal"]), "time": float(rules["time"]), "pool": pool, "rounds": 1}
+
+
+func has_crown(index: int) -> bool:
+	var st: Dictionary = get_station(index)
+	return not st.is_empty() and station_crowns.has(str(st["id"]))
+
+
+func set_crown(index: int) -> void:
+	var st: Dictionary = get_station(index)
+	if st.is_empty():
+		return
+	station_crowns[str(st["id"])] = true
+	save_progress()
+	progress_changed.emit()
+	check_medals()
+
+
+func crown_count() -> int:
+	var n: int = 0
+	for i in stations.size():
+		if has_crown(i):
+			n += 1
+	return n
+
+
+# ---------------------------------------------------------------- medaljer
+
+func medal_progress(m: Dictionary) -> int:
+	var kind: String = str(m["kind"])
+	if kind.begins_with("stat:"):
+		var key: String = kind.substr(5)
+		return games_played if key == "games" else int(stats.get(key, 0))
+	match kind:
+		"stations":
+			var n: int = 0
+			for i in stations.size():
+				if get_station_stars(i) > 0:
+					n += 1
+			return n
+		"all_three":
+			for i in stations.size():
+				if is_station_playable(i) and get_station_stars(i) < 3:
+					return 0
+			return 1 if not stations.is_empty() else 0
+		"letters":
+			return get_learned_count()
+		"stars":
+			return int(stats.get("stars_earned", 0))
+		"crowns":
+			return crown_count()
+		"streak":
+			return int(stats.get("best_streak", gift_streak))
+		"owned":
+			return owned_items.size()
+	return 0
+
+
+func medal_goal(m: Dictionary) -> int:
+	return maxi(1, int(m["n"]))
+
+
+## Låser upp medaljer vars villkor är uppfyllda. Returnerar nya id:n (och skickar medal_unlocked för var och en).
+func check_medals() -> Array[String]:
+	var fresh: Array[String] = []
+	for m in Medals.LIST:
+		var id: String = str(m["id"])
+		if medals.has(id):
+			continue
+		if medal_progress(m) >= medal_goal(m):
+			medals[id] = _today()
+			fresh.append(id)
+	if not fresh.is_empty():
+		save_progress()
+		for id in fresh:
+			medal_unlocked.emit(id)
+	return fresh
 
 
 ## Stationer med minst en stjärna (deras bokstäver har barnet lärt sig) – används av Lojëra.
@@ -493,6 +646,9 @@ func reset_progress() -> void:
 	last_gift_day = ""
 	gift_streak = 0
 	games_played = 0
+	station_crowns.clear()
+	stats.clear()
+	medals.clear()
 	child_name = ""  # nytt barn = nytt namn på diplomet; ljud av/på är en enhetsinställning och behålls
 	save_progress()
 	progress_changed.emit()
@@ -511,6 +667,10 @@ func save_progress() -> void:
 		"last_gift_day": last_gift_day,
 		"gift_streak": gift_streak,
 		"games_played": games_played,
+		"difficulty": difficulty_level,
+		"station_crowns": station_crowns,
+		"stats": stats,
+		"medals": medals,
 	}
 	# Atomisk skrivning: skriv till .tmp, stäng, byt sedan namn. En krasch mitt i skrivningen lämnar den gamla filen hel.
 	var file: FileAccess = FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
@@ -573,6 +733,17 @@ func load_progress() -> void:
 	last_gift_day = str(data.get("last_gift_day", ""))
 	gift_streak = int(data.get("gift_streak", 0))
 	games_played = int(data.get("games_played", 0))
+	var level: String = str(data.get("difficulty", "normal"))
+	difficulty_level = level if DIFFICULTIES.has(level) else "normal"
+	station_crowns.clear()
+	stats.clear()
+	medals.clear()
+	for key in ["station_crowns", "stats", "medals"]:
+		var raw: Variant = data.get(key, {})
+		if typeof(raw) == TYPE_DICTIONARY:
+			var target_dict: Dictionary = station_crowns if key == "station_crowns" else (stats if key == "stats" else medals)
+			for k in raw:
+				target_dict[str(k)] = raw[k] if key != "stats" else int(raw[k])
 	var raw_errors: Variant = data.get("letter_errors", {})
 	if typeof(raw_errors) == TYPE_DICTIONARY:
 		for k in raw_errors:

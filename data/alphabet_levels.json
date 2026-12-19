@@ -75,6 +75,38 @@
             "A",
             "P"
           ]
+        },
+        {
+          "tiles": [
+            "B",
+            "U",
+            "K",
+            "Ë"
+          ],
+          "word_al": "Bukë",
+          "word_sv": "Bröd",
+          "emoji": "🍞"
+        },
+        {
+          "tiles": [
+            "Ç",
+            "A",
+            "J"
+          ],
+          "word_al": "Çaj",
+          "word_sv": "Te",
+          "emoji": "☕"
+        },
+        {
+          "tiles": [
+            "B",
+            "E",
+            "B",
+            "E"
+          ],
+          "word_al": "Bebe",
+          "word_sv": "Bebis",
+          "emoji": "👶"
         }
       ],
       "emoji": "🏡",
@@ -162,20 +194,47 @@
             "M",
             "B"
           ]
+        },
+        {
+          "tiles": [
+            "D",
+            "O",
+            "R",
+            "Ë"
+          ],
+          "word_al": "Dorë",
+          "word_sv": "Hand",
+          "emoji": "✋"
+        },
+        {
+          "tiles": [
+            "D",
+            "E",
+            "L",
+            "E"
+          ],
+          "word_al": "Dele",
+          "word_sv": "Får",
+          "emoji": "🐑"
+        },
+        {
+          "tiles": [
+            "E",
+            "R",
+            "Ë"
+          ],
+          "word_al": "Erë",
+          "word_sv": "Vind",
+          "emoji": "🌬"
         }
       ],
       "emoji": "🌊",
       "mini_game": {
-        "type": "slice",
+        "type": "fish",
         "mode": "letter",
         "target": "Dh",
-        "goal": 7,
-        "speed": 0.85,
-        "fruits": [
-          "🍎",
-          "🍓",
-          "🍉"
-        ]
+        "goal": 6,
+        "speed": 0.85
       }
     },
     {
@@ -251,6 +310,43 @@
             "N",
             "A"
           ]
+        },
+        {
+          "tiles": [
+            "H",
+            "U",
+            "N",
+            "D"
+          ],
+          "word_al": "Hund",
+          "word_sv": "Näsa",
+          "emoji": "👃"
+        },
+        {
+          "tiles": [
+            "GJ",
+            "A",
+            "R",
+            "P",
+            "Ë",
+            "R"
+          ],
+          "word_al": "Gjarpër",
+          "word_sv": "Orm",
+          "emoji": "🐍"
+        },
+        {
+          "tiles": [
+            "F",
+            "L",
+            "A",
+            "M",
+            "U",
+            "R"
+          ],
+          "word_al": "Flamur",
+          "word_sv": "Flagga",
+          "emoji": "🚩"
         }
       ],
       "emoji": "🌲",
@@ -338,6 +434,39 @@
             "L",
             "E"
           ]
+        },
+        {
+          "tiles": [
+            "K",
+            "E",
+            "K"
+          ],
+          "word_al": "Kek",
+          "word_sv": "Kaka",
+          "emoji": "🍰"
+        },
+        {
+          "tiles": [
+            "L",
+            "I",
+            "B",
+            "Ë",
+            "R"
+          ],
+          "word_al": "Libër",
+          "word_sv": "Bok",
+          "emoji": "📖"
+        },
+        {
+          "tiles": [
+            "I",
+            "SH",
+            "U",
+            "LL"
+          ],
+          "word_al": "Ishull",
+          "word_sv": "Ö",
+          "emoji": "🏝"
         }
       ],
       "emoji": "🐟",
@@ -426,6 +555,41 @@
             "R",
             "I"
           ]
+        },
+        {
+          "tiles": [
+            "M",
+            "A",
+            "C",
+            "E"
+          ],
+          "word_al": "Mace",
+          "word_sv": "Katt",
+          "emoji": "🐱"
+        },
+        {
+          "tiles": [
+            "N",
+            "Ë",
+            "N",
+            "Ë"
+          ],
+          "word_al": "Nënë",
+          "word_sv": "Mamma",
+          "emoji": "👩"
+        },
+        {
+          "tiles": [
+            "M",
+            "J",
+            "A",
+            "L",
+            "T",
+            "Ë"
+          ],
+          "word_al": "Mjaltë",
+          "word_sv": "Honung",
+          "emoji": "🍯"
         }
       ],
       "emoji": "🗻",
@@ -516,21 +680,52 @@
             "R",
             "Ë"
           ]
+        },
+        {
+          "tiles": [
+            "P",
+            "E",
+            "SH",
+            "K"
+          ],
+          "word_al": "Peshk",
+          "word_sv": "Fisk",
+          "emoji": "🐟"
+        },
+        {
+          "tiles": [
+            "R",
+            "O",
+            "S",
+            "Ë"
+          ],
+          "word_al": "Rosë",
+          "word_sv": "Anka",
+          "emoji": "🦆"
+        },
+        {
+          "tiles": [
+            "P",
+            "U",
+            "L",
+            "Ë"
+          ],
+          "word_al": "Pulë",
+          "word_sv": "Höna",
+          "emoji": "🐔"
         }
       ],
       "emoji": "🚣",
       "mini_game": {
-        "type": "jump",
+        "type": "fish",
         "mode": "word",
         "word": [
-          "Q",
+          "P",
           "E",
-          "N"
+          "SH",
+          "K"
         ],
-        "speed": 1.0,
-        "fruits": [
-          "🍓"
-        ]
+        "speed": 1.0
       }
     },
     {
@@ -609,6 +804,38 @@
           "emoji": "🌧",
           "image_path": "res://images/letters/shi.png",
           "audio_word_path": "res://audio/words/shi.ogg"
+        },
+        {
+          "tiles": [
+            "SH",
+            "T",
+            "Ë",
+            "P",
+            "I"
+          ],
+          "word_al": "Shtëpi",
+          "word_sv": "Hus",
+          "emoji": "🏠"
+        },
+        {
+          "tiles": [
+            "T",
+            "O",
+            "P"
+          ],
+          "word_al": "Top",
+          "word_sv": "Boll",
+          "emoji": "⚽"
+        },
+        {
+          "tiles": [
+            "RR",
+            "U",
+            "SH"
+          ],
+          "word_al": "Rrush",
+          "word_sv": "Vindruvor",
+          "emoji": "🍇"
         }
       ],
       "emoji": "🏢",
@@ -700,6 +927,38 @@
             "Z",
             "Ë"
           ]
+        },
+        {
+          "tiles": [
+            "U",
+            "J",
+            "K"
+          ],
+          "word_al": "Ujk",
+          "word_sv": "Varg",
+          "emoji": "🐺"
+        },
+        {
+          "tiles": [
+            "V",
+            "A",
+            "R",
+            "K",
+            "Ë"
+          ],
+          "word_al": "Varkë",
+          "word_sv": "Båt",
+          "emoji": "⛵"
+        },
+        {
+          "tiles": [
+            "U",
+            "R",
+            "Ë"
+          ],
+          "word_al": "Urë",
+          "word_sv": "Bro",
+          "emoji": "🌉"
         }
       ],
       "emoji": "🏰",
@@ -785,6 +1044,39 @@
             "O",
             "G"
           ]
+        },
+        {
+          "tiles": [
+            "Z",
+            "E",
+            "M",
+            "Ë",
+            "R"
+          ],
+          "word_al": "Zemër",
+          "word_sv": "Hjärta",
+          "emoji": "❤"
+        },
+        {
+          "tiles": [
+            "ZH",
+            "A",
+            "B",
+            "Ë"
+          ],
+          "word_al": "Zhabë",
+          "word_sv": "Groda",
+          "emoji": "🐸"
+        },
+        {
+          "tiles": [
+            "Y",
+            "J",
+            "E"
+          ],
+          "word_al": "Yje",
+          "word_sv": "Stjärnor",
+          "emoji": "🌟"
         }
       ],
       "emoji": "⭐",

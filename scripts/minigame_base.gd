@@ -50,9 +50,13 @@ var _round_words: Array = []
 ## Kort paus när en ny omgång börjar (spelen skapar inga nya föremål då).
 var _round_pause: bool = false
 var _round_label: Label
+## Svårighetsnivåns justering av hur ofta rätt bokstav dyker upp (+ lättare, − svårare).
+var assist: float = 0.0
 
 var _letters: Array[Dictionary] = []
 var _letter_pool: Array[String] = []
+## Hela config-ordboken (för spel med egna inställningar, t.ex. utmaningens tid).
+var _config: Dictionary = {}
 var _font: Font
 var _combo_until: float = 0.0
 var _since_needed: int = 0
@@ -66,6 +70,7 @@ var _slots_row: HBoxContainer
 
 func start(config: Dictionary, station_letters: Array[Dictionary]) -> void:
 	_letters = station_letters
+	_config = config
 	_font = _make_title_font()
 	if theme == null and ResourceLoader.exists(EMOJI_FONT_PATH):
 		var body: FontVariation = FontVariation.new()
@@ -99,6 +104,7 @@ func start(config: Dictionary, station_letters: Array[Dictionary]) -> void:
 		goal = int(config.get("goal", 5))
 		if not _letter_pool.has(target):
 			_letter_pool.append(target)
+	assist = float(config.get("assist", 0.0))
 	_base_speed = speed
 	_base_goal = goal
 	_plan_rounds(config)
@@ -361,7 +367,7 @@ func _pick_item() -> Dictionary:
 	var roll: float = randf()
 	var d: float = difficulty()
 	# senare omgångar: rätt bokstav mer sällan, fler felbokstäver och hinder
-	var needed_chance: float = lerpf(0.42, 0.27, d)
+	var needed_chance: float = clampf(lerpf(0.42, 0.27, d) + assist, 0.18, 0.6)
 	var max_gap: int = 3 if d < 0.5 else 4
 	if _since_needed >= max_gap or roll < needed_chance:
 		_since_needed = 0
@@ -519,6 +525,34 @@ func _finish() -> void:
 	tw.tween_property(big, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(1.6)
 	tw.tween_callback(func() -> void: game_finished.emit(stars, score))
+
+
+## Slut utan vinst (t.ex. tiden tog slut i utmaningen): 0 stjärnor.
+func _finish_fail(text: String) -> void:
+	if finished:
+		return
+	finished = true
+	AudioManager.play_sfx("wrong")
+	var overlay: ColorRect = ColorRect.new()
+	overlay.color = Color(0.05, 0.1, 0.2, 0.55)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	var big: Label = Label.new()
+	big.text = text
+	big.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	big.add_theme_font_size_override("font_size", 96)
+	big.add_theme_color_override("font_color", Color("ffd166"))
+	big.add_theme_color_override("font_outline_color", Color("1d3557"))
+	big.add_theme_constant_override("outline_size", 24)
+	if _font != null:
+		big.add_theme_font_override("font", _font)
+	overlay.add_child(big)
+	var tw: Tween = create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_callback(func() -> void: game_finished.emit(0, score))
 
 
 # ---------------------------------------------------------------- effekter

@@ -31,6 +31,8 @@ const MINI_GAME_SCENES: Dictionary = {
 	"catch": "res://scenes/CatchGame.tscn",
 	"slice": "res://scenes/SliceGame.tscn",
 	"memory": "res://scenes/MemoryGame.tscn",
+	"fish": "res://scenes/FishGame.tscn",
+	"boss": "res://scenes/BossGame.tscn",
 	"jump": "res://scenes/ArushaGame.tscn",
 }
 const CHIP_COLORS: Array = ["e63946", "ff8c42", "ffbe0b", "2bb673", "00b4d8", "3a86ff", "9d4edd"]
@@ -372,6 +374,7 @@ func _connect_signals() -> void:
 	quiz_listen_button.pressed.connect(_on_quiz_listen_pressed)
 	build_listen_button.pressed.connect(_on_build_listen_pressed)
 	next_station_button.pressed.connect(_on_next_station_pressed)
+	LevelManager.medal_unlocked.connect(_on_medal_unlocked)
 	to_map_button.pressed.connect(_on_result_map_pressed)
 	LevelManager.progress_changed.connect(_on_progress_changed)
 
@@ -842,6 +845,15 @@ func _add_station_stop(parent: Control, index: int, center: Vector2, is_current:
 		parent.add_child(star_pill)
 		var ps: Vector2 = star_pill.get_combined_minimum_size()
 		star_pill.position = Vector2(center.x - ps.x * 0.5, center.y - STOP_RADIUS - ps.y + 12.0)
+		if LevelManager.has_crown(index):
+			var crown: Label = Label.new()
+			crown.name = "Crown"
+			crown.text = "👑"
+			crown.add_theme_font_size_override("font_size", 64)
+			crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crown.rotation_degrees = 18.0
+			parent.add_child(crown)
+			crown.position = Vector2(center.x + STOP_RADIUS * 0.45, center.y - STOP_RADIUS - 50.0)
 
 	# "LUAJ!"-bubbla över stationen som är på tur
 	if is_current and unlocked and stars == 0:
@@ -1096,7 +1108,7 @@ func _start_station(index: int) -> void:
 	_pending_unlock_from = -1
 	station_index = index
 	station_letters = LevelManager.get_letters(index)
-	build_words = LevelManager.get_build_words(index)
+	build_words = _pick_build_words(LevelManager.get_build_words(index))
 	mistakes = 0
 	score = 0
 	AudioManager.play_sfx("whoosh")
@@ -1416,6 +1428,7 @@ func _on_build_word_complete() -> void:
 	if session != _session_id or current_screen != Screen.BUILD:
 		return
 	build_index += 1
+	LevelManager.bump_stat("words")
 	if build_index < build_words.size():
 		_show_build_word()
 	else:
@@ -1528,6 +1541,7 @@ func _show_review_step() -> void:
 
 func _finish_review() -> void:
 	_review_mode = false
+	LevelManager.bump_stat("reviews")
 	LevelManager.add_collected_stars(1)
 	_go_to_map()
 	_show_toast("🔁 Bravo! Përsëritja mbaroi. +1 ⭐")
@@ -1770,6 +1784,9 @@ func _finish_station() -> void:
 		stars = 2
 	var first_time: bool = LevelManager.get_station_stars(station_index) == 0
 	LevelManager.complete_station(station_index, stars)
+	if LevelManager.difficulty_level == "hard":
+		LevelManager.bump_stat("hard_stations")
+	LevelManager.check_medals()
 	if first_time and LevelManager.is_station_unlocked(station_index + 1):
 		_pending_unlock_from = station_index
 	_show_result(stars)
@@ -1788,6 +1805,7 @@ func _show_result(stars: int) -> void:
 	var next_index: int = station_index + 1
 	var next_unlocked: bool = LevelManager.is_station_unlocked(next_index)
 	next_station_button.visible = next_unlocked
+	_update_boss_button()
 	if not next_unlocked and not LevelManager.get_station(next_index).is_empty():
 		message += "\n🚧 Stacioni tjetër vjen së shpejti!"
 	elif LevelManager.get_station(next_index).is_empty():
@@ -1847,6 +1865,133 @@ func _result_rays() -> void:
 	result_overlay.move_child(rays, 1)
 	var spin: Tween = rays.create_tween().set_loops()
 	spin.tween_property(rays, "rotation", TAU, 14.0).from(0.0)
+
+
+## Ndërto: stationens första ord + två slumpade av de andra – olika varje gång.
+func _pick_build_words(all_words: Array[Dictionary]) -> Array[Dictionary]:
+	if all_words.size() <= 3:
+		return all_words
+	var rest: Array[Dictionary] = all_words.slice(1)
+	rest.shuffle()
+	var out: Array[Dictionary] = [all_words[0]]
+	out.append_array(rest.slice(0, 2))
+	return out
+
+
+# ---------- Medaljer: banderoll som glider ner ovanpå allt ----------
+
+var _medal_queue: Array[String] = []
+var _medal_layer: CanvasLayer
+var _medal_showing: bool = false
+
+
+func _on_medal_unlocked(id: String) -> void:
+	_medal_queue.append(id)
+	if not _medal_showing:
+		_show_next_medal()
+
+
+func _show_next_medal() -> void:
+	if _medal_queue.is_empty():
+		_medal_showing = false
+		return
+	_medal_showing = true
+	var m: Dictionary = Medals.find(_medal_queue.pop_front())
+	if m.is_empty():
+		_show_next_medal()
+		return
+	if _medal_layer == null:
+		_medal_layer = CanvasLayer.new()
+		_medal_layer.layer = 90
+		add_child(_medal_layer)
+	var w: float = get_viewport_rect().size.x
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "MedalBanner"
+	card.add_theme_stylebox_override("panel", _flat(Color("fff8e1"), 44, 10, Color("e0a100"), 22.0))
+	card.custom_minimum_size = Vector2(w - 80.0, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_medal_layer.add_child(card)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	var icon: Label = UiKit.label(str(m["icon"]), 110)
+	row.add_child(icon)
+	var texts: VBoxContainer = VBoxContainer.new()
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(texts)
+	var head: Label = UiKit.label("🏅 Medalje e re!", 38, Color("b07d00"))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	texts.add_child(head)
+	var name_label: Label = UiKit.label(str(m["name"]), 54, COLOR_TEXT)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	texts.add_child(name_label)
+	await get_tree().process_frame
+	card.position = Vector2(40.0, -card.size.y - 20.0)
+	AudioManager.play_sfx("star")
+	var tw: Tween = card.create_tween()
+	tw.tween_property(card, "position:y", 60.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_callback(Fx.bounce.bind(icon, 1.4)).set_delay(0.4)
+	tw.tween_interval(2.2)
+	tw.tween_property(card, "position:y", -card.size.y - 20.0, 0.35).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		card.queue_free()
+		_show_next_medal())
+
+
+# ---------- Sfida e kurorës (stationens utmaning) ----------
+
+var _boss_button: Button
+
+
+func _update_boss_button() -> void:
+	if _boss_button == null:
+		_boss_button = UiKit.button("👑 Sfida e kurorës", Color("7b2cbf"), Color.WHITE, 50, Vector2(0, 150))
+		_boss_button.name = "BossButton"
+		_boss_button.pressed.connect(_start_boss)
+		var box: Node = next_station_button.get_parent()
+		box.add_child(_boss_button)
+		box.move_child(_boss_button, next_station_button.get_index())
+	var crowned: bool = LevelManager.has_crown(station_index)
+	_boss_button.visible = not crowned and not _review_mode
+	_boss_button.text = "👑 Sfida e kurorës"
+
+
+func _start_boss() -> void:
+	AudioManager.play_sfx("tap")
+	_session_id += 1
+	var session: int = _session_id
+	result_overlay.visible = false
+	_free_result_rays()
+	current_screen = Screen.GAME
+	_clear_children(game_layer)
+	var scene: PackedScene = load(str(MINI_GAME_SCENES["boss"])) as PackedScene
+	var game: MiniGameBase = scene.instantiate() as MiniGameBase if scene != null else null
+	if game == null:
+		_go_to_map()
+		return
+	game_layer.add_child(game)
+	game.game_exited.connect(func() -> void:
+		if session == _session_id:
+			_clear_children(game_layer)
+			_show_result(LevelManager.get_station_stars(station_index)))
+	game.game_finished.connect(func(stars: int, _s: int) -> void:
+		if session != _session_id:
+			return
+		_clear_children(game_layer)
+		if stars > 0:
+			LevelManager.set_crown(station_index)
+			LevelManager.add_collected_stars(2)
+		current_screen = Screen.RESULT
+		_show_result(LevelManager.get_station_stars(station_index))
+		if stars > 0:
+			_show_toast("👑 Kurora është jotja! +2 ⭐")
+			_confetti(Vector2(get_viewport_rect().size.x * 0.5, 600), 80)
+		else:
+			_boss_button.text = "👑 Provo përsëri")
+	game.start(LevelManager.boss_config(station_index), station_letters)
+	AudioManager.play_sfx("whoosh")
 
 
 func _on_next_station_pressed() -> void:

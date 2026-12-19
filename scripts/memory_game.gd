@@ -293,4 +293,6 @@ func _match(a: Button, b: Button) -> void:
 		_info.text = "Çifte: %d / %d" % [progress, goal]
 		_busy = false
 		if progress >= goal:
+			if round_index >= rounds - 1 and mistakes == 0:
+				LevelManager.bump_stat("memory_perfect")
 			_on_goal_reached())

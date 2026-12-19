@@ -93,6 +93,8 @@ func _build_content() -> void:
 	stats.add_child(_row("⭐ Yje të mbledhura", str(LevelManager.collected_stars)))
 	stats.add_child(_row("🎮 Lojëra të luajtura", str(LevelManager.games_played)))
 	stats.add_child(_row("🎁 Ditë radhazi", str(LevelManager.gift_streak)))
+	stats.add_child(_row("👑 Kurora", "%d / %d" % [LevelManager.crown_count(), LevelManager.stations.size()]))
+	stats.add_child(_row("🏅 Medalje", "%d / %d" % [LevelManager.medals.size(), Medals.LIST.size()]))
 
 	# --- inställningar
 	var settings: VBoxContainer = _card("⚙️ Cilësimet")
@@ -107,6 +109,15 @@ func _build_content() -> void:
 	name_edit.add_theme_stylebox_override("normal", UiKit.flat(Color("f6f0fa"), 24, 4, Color("c8b6d8"), 18.0))
 	name_edit.text_changed.connect(func(v: String) -> void: LevelManager.set_child_name(v.strip_edges()))
 	settings.add_child(name_edit)
+	settings.add_child(UiKit.label("Niveli i vështirësisë", 34, UiKit.TEXT))
+	var levels: HBoxContainer = HBoxContainer.new()
+	levels.name = "DifficultyRow"
+	levels.add_theme_constant_override("separation", 14)
+	settings.add_child(levels)
+	_build_difficulty(levels)
+	var level_hint: Label = UiKit.label("Lehtë: më ngadalë, më pak raunde · Sfidë: më shpejt, më shumë raunde", 28, Color("6c757d"))
+	level_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	settings.add_child(level_hint)
 	_sound_button = UiKit.button("", Color("3a86ff"), Color.WHITE, 40, Vector2(0, 120))
 	_sound_button.name = "SoundButton"
 	_sound_button.pressed.connect(_toggle_sound)
@@ -147,6 +158,30 @@ func _build_content() -> void:
 	danger.add_child(reset)
 	var version: Label = UiKit.label("ABC Shqip %s" % str(ProjectSettings.get_setting("application/config/version", "")), 28, Color("9a8aa8"))
 	_content.add_child(version)
+
+
+const LEVELS: Array = [
+	{"id": "easy", "text": "🐢 Lehtë", "color": "2bb673"},
+	{"id": "normal", "text": "🐇 Normale", "color": "3a86ff"},
+	{"id": "hard", "text": "🚀 Sfidë", "color": "e63946"},
+]
+
+
+func _build_difficulty(row: HBoxContainer) -> void:
+	for c in row.get_children():
+		row.remove_child(c)
+		c.queue_free()
+	for lv in LEVELS:
+		var active: bool = LevelManager.difficulty_level == str(lv["id"])
+		var color: Color = Color(str(lv["color"])) if active else Color("ced4da")
+		var b: Button = UiKit.button(str(lv["text"]), color, Color.WHITE if active else Color("495057"), 36, Vector2(0, 120))
+		b.name = "Level_" + str(lv["id"])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			AudioManager.play_sfx("tap")
+			LevelManager.set_difficulty(str(lv["id"]))
+			_build_difficulty(row))
+		row.add_child(b)
 
 
 func _row(left: String, right: String) -> HBoxContainer:

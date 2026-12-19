@@ -7,12 +7,16 @@ const GAMES: Array = [
 	{"type": "slice", "icon": "🍉", "name": "Prit shkronjat", "hint": "Prit me gisht", "color": "e63946"},
 	{"type": "jump", "icon": "🐻", "name": "Kërcimi", "hint": "Kërce me Arushën", "color": "3a86ff"},
 	{"type": "memory", "icon": "🃏", "name": "Kujtesa", "hint": "Gjej çiftet", "color": "ff8c42"},
+	{"type": "fish", "icon": "🎣", "name": "Peshkimi", "hint": "Kap peshkun e duhur", "color": "0096c7"},
+	{"type": "boss", "icon": "👑", "name": "Sfida", "hint": "Fito kurorën!", "color": "7b2cbf"},
 ]
 const SCENES: Dictionary = {
 	"catch": "res://scenes/CatchGame.tscn",
 	"slice": "res://scenes/SliceGame.tscn",
 	"jump": "res://scenes/ArushaGame.tscn",
 	"memory": "res://scenes/MemoryGame.tscn",
+	"fish": "res://scenes/FishGame.tscn",
+	"boss": "res://scenes/BossGame.tscn",
 }
 
 var selected_station: int = -1
@@ -80,6 +84,7 @@ func _update_stars() -> void:
 
 func _build_stations() -> void:
 	for c in _station_grid.get_children():
+		_station_grid.remove_child(c)
 		c.queue_free()
 	for i in LevelManager.stations.size():
 		var st: Dictionary = LevelManager.get_station(i)
@@ -94,7 +99,7 @@ func _build_stations() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(box)
 		box.add_child(UiKit.label(str(st.get("emoji", "⭐")) if open else "🔒", 62))
-		box.add_child(UiKit.label("%d" % (i + 1), 32, Color.WHITE, color.darkened(0.45), 8))
+		box.add_child(UiKit.label("%d%s" % [i + 1, " 👑" if LevelManager.has_crown(i) else ""], 32, Color.WHITE, color.darkened(0.45), 8))
 		if i == selected_station:
 			var ring: Panel = Panel.new()
 			ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -117,7 +122,7 @@ func _build_stations() -> void:
 
 func _game_tile(g: Dictionary, enabled: bool) -> Button:
 	var color: Color = Color(str(g["color"]))
-	var b: Button = UiKit.button("", color, Color.WHITE, 30, Vector2(0, 330))
+	var b: Button = UiKit.button("", color, Color.WHITE, 30, Vector2(0, 300))
 	b.name = "Game_" + str(g["type"])
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.disabled = not enabled
@@ -150,20 +155,21 @@ func config_for(type: String, station: int) -> Dictionary:
 	var own: Dictionary = st.get("mini_game", {})
 	var letters: Array[Dictionary] = LevelManager.get_letters(station)
 	if type == "memory":
-		return {"type": "memory", "mode": "letter", "goal": 4, "rounds": 3}
+		return LevelManager.game_config(station, {"type": "memory", "mode": "letter", "goal": 4}, 3)
+	if type == "boss":
+		return LevelManager.boss_config(station)
 	# stationens eget spel med sina regler (t.ex. ordläge) varannan gång, annars en slumpad bokstav
 	if str(own.get("type", "")) == type and randf() < 0.5:
 		return LevelManager.game_config(station, own, 3)
 	var target: String = str(letters[randi() % letters.size()]["letter"]) if not letters.is_empty() else "A"
-	return {
+	return LevelManager.game_config(station, {
 		"type": type,
 		"mode": "letter",
 		"target": target,
-		"goal": 4 if type == "jump" else 5,
+		"goal": 5,
 		"speed": 0.95,
-		"rounds": 3,
 		"fruits": own.get("fruits", ["🍎", "🍓"]),
-	}
+	}, 3)
 
 
 ## Kujtesa: stationens bokstäver först, fylls på till 12 med andra inlärda bokstäver (tre omgångar: 4, 6, 8 par).
@@ -201,6 +207,8 @@ func play(type: String) -> void:
 
 
 func _on_game_finished(stars: int, _score: int) -> void:
+	if _game != null and _game.get_script() == load("res://scripts/boss_game.gd") and stars > 0:
+		LevelManager.set_crown(selected_station)
 	LevelManager.add_collected_stars(stars)
 	LevelManager.record_game_played()
 	_end_game()
